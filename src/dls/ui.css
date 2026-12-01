@@ -1941,8 +1941,9 @@ table.data .align-right {
 
 .role-switch-menu {
   position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
   z-index: 40;
   min-width: 220px;
   padding: 6px;
@@ -1950,6 +1951,17 @@ table.data .align-right {
   border-radius: 10px;
   background: var(--color-surface);
   box-shadow: var(--shadow-pop);
+}
+
+.sidebar-account .role-switch,
+.sidebar-account .role-switch-trigger {
+  width: 100%;
+}
+
+.sidebar-account .role-switch-trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .action-note {

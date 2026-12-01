@@ -1,12 +1,12 @@
 import { ClipboardList, Cpu, FileText, Network, Package, Shield, ShieldAlert, Users } from "lucide-react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import wordmark from "../assets/giant-wordmark.svg";
 import { canAccess } from "../data/access";
 import { useSession } from "../data/session";
+import { RoleSwitch } from "./RoleSwitch";
 
 export function Sidebar() {
-  const { role, user, name, signOut } = useSession();
-  const navigate = useNavigate();
+  const { role, user } = useSession();
   const location = useLocation();
   const type = new URLSearchParams(location.search).get("type");
   const onTickets = location.pathname.startsWith("/tickets");
@@ -88,22 +88,7 @@ export function Sidebar() {
         ) : null}
       </nav>
       <div className="sidebar-account">
-        <div className="avatar" aria-hidden="true">
-          {name.slice(0, 1)}
-        </div>
-        <div>
-          <div className="user-name">{name}</div>
-          <button
-            type="button"
-            className="user-role sign-out"
-            onClick={() => {
-              signOut();
-              navigate("/sign-in");
-            }}
-          >
-            Sign out
-          </button>
-        </div>
+        <RoleSwitch />
       </div>
     </aside>
   );

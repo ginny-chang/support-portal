@@ -14,7 +14,6 @@ import { filterBoms, parseQuery } from "../data/query";
 import { useParts } from "../data/partCatalog";
 import { useSession } from "../data/session";
 import { useTickets } from "../data/ticketCatalog";
-import { RoleSwitch } from "./RoleSwitch";
 import { Sidebar } from "./Sidebar";
 
 const TopbarSlotContext = createContext<HTMLDivElement | null>(null);
@@ -223,7 +222,6 @@ export function AppShell() {
                     <Sparkles size={16} aria-hidden="true" />
                     AI assistant
                   </button>
-                  <RoleSwitch />
                 </div>
               </header>
               <div className="content">
