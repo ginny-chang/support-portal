@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { AskThis } from "../components/AskThis";
 import { TopbarSlot } from "../components/AppShell";
+import { Button } from "../components/Button";
 import { SearchField } from "../components/Fields";
+import { StatusTag } from "../components/StatusTag";
+import { can } from "../data/access";
 import { documents } from "../data/documents";
+import { useSession } from "../data/session";
 import { formatDate } from "../data/format";
 
 export function DocListPage() {
@@ -46,6 +50,8 @@ export function DocListPage() {
 
 export function DocDetailPage() {
   const { docId = "" } = useParams();
+  const { role, user } = useSession();
+  const [status, setStatus] = useState<"Published" | "Withdrawn">("Published");
   const record = documents.find((item) => item.id === docId);
   if (!record) {
     return (
@@ -59,10 +65,16 @@ export function DocDetailPage() {
     <div className="page">
       <TopbarSlot>
         <AskThis id={record.id} />
+        {can(role, "docs", "publish", user) ? (
+          <Button variant="secondary" onClick={() => setStatus(status === "Published" ? "Withdrawn" : "Published")}>
+            {status === "Published" ? "Withdraw" : "Publish"}
+          </Button>
+        ) : null}
       </TopbarSlot>
       <div className="detail">
         <div className="detail-title">
           <h1>{record.title}</h1>
+          <StatusTag tone={status === "Published" ? "approved" : "draft"}>{status}</StatusTag>
         </div>
         <dl className="meta-grid">
           <div>

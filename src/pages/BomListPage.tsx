@@ -21,7 +21,7 @@ import { StatusTag } from "../components/StatusTag";
 
 export function BomListPage() {
   const { records } = useBomCatalog();
-  const { role } = useSession();
+  const { role, user } = useSession();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -190,7 +190,7 @@ export function BomListPage() {
             update({ q: value });
           }}
         />
-        {canAccess(role, "bomWrite") ? (
+        {canAccess(role, "bomWrite", user) ? (
           <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/bom/new")}>
             Create BOM
           </Button>

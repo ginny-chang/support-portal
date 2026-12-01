@@ -5,21 +5,21 @@ import { TopbarSlot } from "../components/AppShell";
 import { Button } from "../components/Button";
 import { SearchField } from "../components/Fields";
 import { StatusTag } from "../components/StatusTag";
-import { canAccess } from "../data/access";
+import { can } from "../data/access";
 import { firmwareVersions } from "../data/firmware";
 import { useSession } from "../data/session";
 
 export function FirmwareListPage() {
-  const { role } = useSession();
+  const { role, user } = useSession();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return firmwareVersions.filter((record) => {
-      if (record.status !== "Released" && role !== "Content owners" && role !== "Administrators") return false;
+      if (record.status !== "Released" && !can(role, "firmware", "edit", user)) return false;
       return !needle || [record.id, record.product, record.hardware, record.version, record.status, record.channel].join(" ").toLowerCase().includes(needle);
     });
-  }, [query, role]);
+  }, [query, role, user]);
   return (
     <div className="page">
       <TopbarSlot>
@@ -51,10 +51,11 @@ export function FirmwareListPage() {
 
 export function FirmwareDetailPage() {
   const { versionId = "" } = useParams();
-  const { role } = useSession();
-  const [open, setOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { role, user } = useSession();
   const record = firmwareVersions.find((item) => item.id === versionId);
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState(record?.status ?? "Draft");
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -63,7 +64,7 @@ export function FirmwareDetailPage() {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  if (!record || (record.status !== "Released" && role !== "Content owners" && role !== "Administrators")) {
+  if (!record || (record.status !== "Released" && !can(role, "firmware", "edit", user))) {
     return (
       <div className="empty-page">
         <p>Firmware version not found</p>
@@ -71,11 +72,16 @@ export function FirmwareDetailPage() {
       </div>
     );
   }
-  const allowed = canAccess(role, "firmware") && record.status === "Released";
+  const allowed = can(role, "firmware", "view", user) && status === "Released";
   return (
     <div className="page">
       <TopbarSlot>
         <AskThis id={record.id} />
+        {can(role, "firmware", "publish", user) ? (
+          <Button variant="secondary" onClick={() => setStatus(status === "Released" ? "Draft" : "Released")}>
+            {status === "Released" ? "Withdraw" : "Publish"}
+          </Button>
+        ) : null}
         <Button onClick={() => setOpen(true)}>Download</Button>
       </TopbarSlot>
       <div className="detail">
@@ -83,7 +89,7 @@ export function FirmwareDetailPage() {
           <h1>
             {record.product} {record.version}
           </h1>
-          <StatusTag tone={record.status === "Released" ? "approved" : "draft"}>{record.status}</StatusTag>
+          <StatusTag tone={status === "Released" ? "approved" : "draft"}>{status}</StatusTag>
         </div>
         <dl className="meta-grid">
           <div>

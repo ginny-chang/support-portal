@@ -21,7 +21,7 @@ interface BomCatalogValue {
   records: BomRecord[];
   addBom: (input: BomWriteInput) => string;
   updateBom: (id: string, input: BomWriteInput) => string;
-  submitForReview: (id: string, reason: string) => void;
+  submitForReview: (id: string, reason: string, actor?: string) => void;
   releaseBom: (id: string, input: { approver: string; effectiveDate: string; change: string }) => void;
   returnToDraft: (id: string, reason: string) => void;
 }
@@ -109,7 +109,7 @@ export function BomCatalogProvider({ children }: { children: ReactNode }) {
         );
         return id;
       },
-      submitForReview(id, reason) {
+      submitForReview(id, reason, actor = CURRENT_USER) {
         const updatedAt = taipeiStamp();
         setRecords((current) =>
           current.map((record) =>
@@ -118,7 +118,7 @@ export function BomCatalogProvider({ children }: { children: ReactNode }) {
                   ...record,
                   status: "in_review",
                   updatedAt,
-                  audit: [...record.audit, { at: updatedAt, actor: CURRENT_USER, action: `Submit for review — ${reason.trim()}` }],
+                  audit: [...record.audit, { at: updatedAt, actor, action: `Submit for review — ${reason.trim()}` }],
                 }
               : record,
           ),

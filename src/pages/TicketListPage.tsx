@@ -7,7 +7,7 @@ import type { Column } from "../components/DataTable";
 import { DataTable } from "../components/DataTable";
 import { SearchField } from "../components/Fields";
 import { StatusTag } from "../components/StatusTag";
-import { canAccess } from "../data/access";
+import { can, canAccess } from "../data/access";
 import { formatDateTime } from "../data/format";
 import { workOrderStatusLabel, workOrderStatusTone } from "../data/labels";
 import { useSession } from "../data/session";
@@ -34,7 +34,7 @@ function parseType(value: string | null): TicketType | "" {
 
 export function TicketListPage() {
   const navigate = useNavigate();
-  const { role } = useSession();
+  const { role, user } = useSession();
   const { records } = useTickets();
   const [params, setParams] = useSearchParams();
   const type = parseType(params.get("type"));
@@ -60,7 +60,8 @@ export function TicketListPage() {
     return records
       .filter((record) => (type ? record.type === type : true))
       .filter((record) => (status ? record.status === status : true))
-      .filter(() => (type === "claim" ? canAccess(role, "claim") : type === "swap" ? canAccess(role, "swap") : canAccess(role, "claim") || canAccess(role, "swap")))
+      .filter((record) => (role === "R1" ? record.createdBy === user?.id : true))
+      .filter(() => (type === "claim" ? canAccess(role, "claim", user) : type === "swap" ? canAccess(role, "swap", user) : canAccess(role, "claim", user) || canAccess(role, "swap", user)))
       .filter((record) => !needle || [record.id, record.product, record.assembly, record.request, record.dealer, record.serialNumber].join(" ").toLowerCase().includes(needle))
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   }, [query, records, role, status, type]);
@@ -91,8 +92,8 @@ export function TicketListPage() {
     [params],
   );
 
-  if (type === "claim" && !canAccess(role, "claim")) return <NotAuthorizedPage />;
-  if (type === "swap" && !canAccess(role, "swap")) return <NotAuthorizedPage />;
+  if (type === "claim" && !canAccess(role, "claim", user)) return <NotAuthorizedPage />;
+  if (type === "swap" && !canAccess(role, "swap", user)) return <NotAuthorizedPage />;
 
   return (
     <div className="page">
@@ -109,12 +110,12 @@ export function TicketListPage() {
             ))}
           </select>
         </label>
-        {type !== "swap" && canAccess(role, "claim") ? (
+        {type !== "swap" && can(role, "claim", "create", user) ? (
           <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/tickets/new?type=claim")}>
             New Ticket with Claim
           </Button>
         ) : null}
-        {type !== "claim" && canAccess(role, "swap") ? (
+        {type !== "claim" && can(role, "swap", "create", user) ? (
           <Button variant={type === "swap" ? "primary" : "secondary"} icon={<Plus size={16} />} onClick={() => navigate("/tickets/new?type=swap")}>
             New Ticket with Swap
           </Button>

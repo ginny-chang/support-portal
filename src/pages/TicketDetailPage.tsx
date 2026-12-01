@@ -8,10 +8,10 @@ import { Tabs } from "../components/Tabs";
 import { StatusTag } from "../components/StatusTag";
 import { formatDateTime } from "../data/format";
 import { decisionLabel, decisionTone, workOrderStatusLabel, workOrderStatusTone } from "../data/labels";
-import { canAccess } from "../data/access";
+import { canAccess, ticketBlock, ticketVisible } from "../data/access";
 import { useSession } from "../data/session";
 import { NotAuthorizedPage } from "./SystemPages";
-import { allowedAction, possibleDuplicateIds, useTickets } from "../data/ticketCatalog";
+import { possibleDuplicateIds, useTickets } from "../data/ticketCatalog";
 import { useParts } from "../data/partCatalog";
 
 const SWAP_TABS = [
@@ -29,7 +29,7 @@ const CLAIM_TABS = [
 
 export function TicketDetailPage() {
   const { ticketId = "" } = useParams();
-  const { role, name } = useSession();
+  const { role, user, name } = useSession();
   const { records, runAction } = useTickets();
   const { records: parts } = useParts();
   const record = records.find((item) => item.id === ticketId);
@@ -48,7 +48,8 @@ export function TicketDetailPage() {
     if (!action && dialog.open) dialog.close();
   }, [action]);
 
-  if (record && !canAccess(role, record.type === "claim" ? "claim" : "swap")) return <NotAuthorizedPage />;
+  if (record && !canAccess(role, record.type === "claim" ? "claim" : "swap", user)) return <NotAuthorizedPage />;
+  if (record && role === "R1" && record.createdBy !== user?.id) return <NotAuthorizedPage />;
 
   if (!record) {
     return (
@@ -74,7 +75,9 @@ export function TicketDetailPage() {
     { id: "reassign", label: "Reassign", when: !["resolved", "closed", "cancelled", "draft"].includes(record.status) },
     { id: "reopen", label: "Reopen", when: record.status === "resolved" || record.status === "closed" },
     { id: "change_qty", label: "Change approved quantity or amount", when: record.status === "approved" || record.status === "in_fulfillment" },
-  ].filter((item) => item.when && role && allowedAction(role, record, item.id));
+  ]
+    .filter((item) => item.when && ticketVisible(user, role, record, item.id))
+    .map((item) => ({ ...item, reason: ticketBlock(user, role, record, item.id) }));
   const needsReason = ["reject", "cancel", "reopen", "reassign", "change_qty"].includes(action);
 
   function confirm(event: FormEvent<HTMLFormElement>) {
@@ -144,11 +147,16 @@ export function TicketDetailPage() {
         </dl>
         <div className="page-actions">
           {actions.map((item) => (
-            <Button key={item.id} variant="secondary" onClick={() => { setAction(item.id); setError(""); }}>
+            <Button key={item.id} variant="secondary" disabled={Boolean(item.reason)} onClick={() => { setAction(item.id); setError(""); }}>
               {item.label}
             </Button>
           ))}
         </div>
+        {actions.filter((item) => item.reason).map((item) => (
+          <p key={item.id} className="action-note">
+            {item.label}: {item.reason}
+          </p>
+        ))}
         <Tabs label="Ticket sections" items={tabs} value={tabs.some((item) => item.id === tab) ? tab : tabs[0].id} onChange={setTab} />
         <section className="record-card">
           {tab === "replacement" ? (

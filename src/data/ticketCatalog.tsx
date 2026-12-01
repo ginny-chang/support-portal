@@ -2,7 +2,6 @@ import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { boms } from "./bom";
 import { claims } from "./claims";
-import type { PortalRole } from "./session";
 import { workOrders } from "./workOrders";
 import type { TicketDecision, WorkOrderStatus } from "./workOrders";
 
@@ -56,6 +55,9 @@ export interface TicketRecord {
   availability: string;
   investigation: string;
   creditReference: string;
+  createdBy: string;
+  amount: number;
+  currency: string;
 }
 
 export interface TicketActionInput {
@@ -78,6 +80,7 @@ interface TicketCatalogValue {
     bomId: string;
     partId: string;
     owner: string;
+    createdBy: string;
   }) => string;
   runAction: (id: string, action: string, input: TicketActionInput, actor: string) => boolean;
 }
@@ -117,6 +120,9 @@ function fromWorkOrders(): TicketRecord[] {
     availability: "On hand is visible in Spare Part Management. This view does not reserve stock.",
     investigation: "",
     creditReference: "",
+    createdBy: applicantUser(record.applicant),
+    amount: SWAP_AMOUNT[record.id] ?? 2000,
+    currency: "TWD",
   }));
 }
 
@@ -145,7 +151,25 @@ function fromClaims(): TicketRecord[] {
     availability: "",
     investigation: record.description,
     creditReference: record.fulfillment.find((item) => item.evidence === "Credit posted")?.at ?? "",
+    createdBy: CLAIM_META[record.id]?.createdBy ?? "u-elena",
+    amount: CLAIM_META[record.id]?.amount ?? 2000,
+    currency: "TWD",
   }));
+}
+
+const SWAP_AMOUNT: Record<string, number> = { "WO-SB-26019": 18000, "WO-SB-26021": 4200 };
+
+const CLAIM_META: Record<string, { createdBy: string; amount: number }> = {
+  "QC-SB-26018": { createdBy: "u-roger", amount: 3000 },
+  "QC-SB-26014": { createdBy: "u-chris", amount: 1200 },
+  "QC-SB-26009": { createdBy: "u-nina", amount: 6400 },
+  "QC-SB-26006": { createdBy: "u-elena", amount: 4500 },
+};
+
+function applicantUser(name: string): string {
+  if (name === "Chris Yeh") return "u-chris";
+  if (name === "Nina Kuo") return "u-nina";
+  return "u-elena";
 }
 
 const seed = [...fromWorkOrders(), ...fromClaims()];
@@ -213,6 +237,9 @@ export function TicketCatalogProvider({ children }: { children: ReactNode }) {
           availability: "On hand is visible in Spare Part Management. This view does not reserve stock.",
           investigation: input.request.trim(),
           creditReference: "",
+          createdBy: input.createdBy,
+          amount: 0,
+          currency: "TWD",
         };
         setRecords((current) => [record, ...current]);
         return id;
@@ -305,15 +332,3 @@ export function useTickets(): TicketCatalogValue {
   return useContext(TicketContext);
 }
 
-export function allowedAction(role: PortalRole, ticket: TicketRecord, action: string): boolean {
-  const admin = role === "Administrators";
-  const operations = role === "Service Operations" || admin;
-  const quality = role === "Quality" || admin;
-  const finance = role === "Finance" || admin;
-  const parts = role === "Parts and Logistics" || admin;
-  if (action === "submit" || action === "review" || action === "await" || action === "cancel" || action === "reassign" || action === "reopen" || action === "close") return operations;
-  if (action === "reject") return ticket.type === "claim" ? quality : operations;
-  if (action === "approve" || action === "change_qty") return ticket.type === "claim" ? finance : operations;
-  if (action === "fulfill" || action === "evidence") return ticket.type === "swap" ? parts : finance;
-  return false;
-}

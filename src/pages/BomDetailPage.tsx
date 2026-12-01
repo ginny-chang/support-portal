@@ -5,9 +5,10 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { AskThis } from "../components/AskThis";
 import { TopbarSlot } from "../components/AppShell";
 import { Button } from "../components/Button";
-import { SelectMenu } from "../components/SelectMenu";
 import type { BomLine, Supersession } from "../data/bom";
+import { can, releaseBlock } from "../data/access";
 import { useBomCatalog } from "../data/bomCatalog";
+import { useSession } from "../data/session";
 import { formatDate, formatDateTime } from "../data/format";
 import { serviceabilityLabel, serviceabilityTone, statusLabel, statusTone } from "../data/labels";
 import type { Column } from "../components/DataTable";
@@ -18,6 +19,7 @@ export function BomDetailPage() {
   const navigate = useNavigate();
   const { bomId = "" } = useParams();
   const { records, submitForReview, releaseBom, returnToDraft } = useBomCatalog();
+  const { role, user, name } = useSession();
   const record = records.find((item) => item.id === bomId);
   const [panel, setPanel] = useState<"review" | "release" | "return" | null>(null);
   const [auditOpen, setAuditOpen] = useState(false);
@@ -25,8 +27,6 @@ export function BomDetailPage() {
   const [reason, setReason] = useState("");
   const [change, setChange] = useState("");
   const [effectiveDate, setEffectiveDate] = useState("");
-  const approvers = [...new Set(records.map((item) => item.owner))];
-  const [approver, setApprover] = useState(approvers[0] ?? "");
   const history = useMemo(() => (record ? [...record.audit].reverse() : []), [record]);
 
   useEffect(() => {
@@ -113,15 +113,15 @@ export function BomDetailPage() {
   function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!reason.trim()) return;
-    submitForReview(bom.id, reason);
+    submitForReview(bom.id, reason, name);
     setPanel(null);
     setReason("");
   }
 
   function submitRelease(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!approver.trim() || !effectiveDate || !change.trim()) return;
-    releaseBom(bom.id, { approver, effectiveDate, change });
+    if (!effectiveDate || !change.trim() || releaseBlock(name, bom.audit)) return;
+    releaseBom(bom.id, { approver: name, effectiveDate, change });
     setPanel(null);
   }
 
@@ -140,19 +140,26 @@ export function BomDetailPage() {
         <Button variant="secondary" onClick={() => setAuditOpen(true)}>
           Audit history
         </Button>
-        <Button variant="secondary" onClick={() => navigate(`/bom/${bom.id}/edit`)}>
-          Update
-        </Button>
-        {bom.status === "draft" ? (
+        {can(role, "bom", "edit", user) ? (
+          <Button variant="secondary" onClick={() => navigate(`/bom/${bom.id}/edit`)}>
+            Update
+          </Button>
+        ) : null}
+        {bom.status === "draft" && can(role, "bom", "edit", user) ? (
           <Button onClick={() => setPanel("review")}>Submit for review</Button>
         ) : null}
-        {bom.status === "in_review" ? <Button onClick={() => setPanel("release")}>Release</Button> : null}
-        {bom.status === "in_review" ? (
+        {bom.status === "in_review" && can(role, "bom", "approve", user) ? (
+          <Button disabled={Boolean(releaseBlock(name, bom.audit))} onClick={() => setPanel("release")}>
+            Release
+          </Button>
+        ) : null}
+        {bom.status === "in_review" && can(role, "bom", "approve", user) ? (
           <Button variant="secondary" onClick={() => setPanel("return")}>
             Return for revision
           </Button>
         ) : null}
       </TopbarSlot>
+      {bom.status === "in_review" && releaseBlock(name, bom.audit) ? <p className="action-note">{releaseBlock(name, bom.audit)}</p> : null}
       {panel === "return" ? (
         <form className="action-panel" onSubmit={submitReturn}>
           <label className="field field-wide">
@@ -173,15 +180,6 @@ export function BomDetailPage() {
       ) : null}
       {panel === "release" ? (
         <form className="action-panel" onSubmit={submitRelease}>
-          <label className="field">
-            <span className="field-label">Approver</span>
-            <SelectMenu
-              label="Approver"
-              value={approver}
-              options={approvers.map((name) => ({ value: name, label: name }))}
-              onChange={setApprover}
-            />
-          </label>
           <label className="field">
             <span className="field-label">Effective date</span>
             <input className="control" type="date" value={effectiveDate} onChange={(event) => setEffectiveDate(event.target.value)} />

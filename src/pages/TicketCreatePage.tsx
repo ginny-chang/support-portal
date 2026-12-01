@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { TopbarSlot } from "../components/AppShell";
 import { Button } from "../components/Button";
 import { SelectMenu } from "../components/SelectMenu";
-import { canAccess } from "../data/access";
+import { can } from "../data/access";
 import { useBomCatalog } from "../data/bomCatalog";
 import { useSession } from "../data/session";
 import { NotAuthorizedPage } from "./SystemPages";
@@ -15,7 +15,7 @@ export function TicketCreatePage() {
   const [params] = useSearchParams();
   const type: TicketType = params.get("type") === "claim" ? "claim" : "swap";
   const navigate = useNavigate();
-  const { name, role } = useSession();
+  const { name, role, user } = useSession();
   const { records } = useBomCatalog();
   const { addTicket } = useTickets();
   const [product, setProduct] = useState("");
@@ -28,7 +28,7 @@ export function TicketCreatePage() {
   const [errors, setErrors] = useState<string[]>([]);
   const title = type === "claim" ? "New Ticket with Claim" : "New Ticket with Swap";
   const released = records.filter((record) => record.status === "released");
-  if (!canAccess(role, type === "claim" ? "claim" : "swap")) return <NotAuthorizedPage />;
+  if (!can(role, type === "claim" ? "claim" : "swap", "create", user)) return <NotAuthorizedPage />;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +40,7 @@ export function TicketCreatePage() {
     if (type === "swap" && !partId.trim()) next.push("Part ID is required.");
     setErrors(next);
     if (next.length) return;
-    const id = addTicket({ type, product, assembly: "", dealer, applicant, request, serialNumber, bomId, partId, owner: name });
+    const id = addTicket({ type, product, assembly: "", dealer, applicant, request, serialNumber, bomId, partId, owner: name, createdBy: user?.id ?? "" });
     navigate(`/tickets/${id}`);
   }
 

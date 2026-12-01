@@ -425,7 +425,7 @@ export const boms: BomRecord[] = [
     supersessions: [],
     audit: [
       event("2026-10-30T08:54", "Roger Lo", "Create draft"),
-      event("2026-11-14T16:19", "Mars Lin", "Submit for review"),
+      event("2026-11-14T16:19", "Kevin Huang", "Submit for review"),
       event("2026-11-21T09:37", "Kevin Huang", "In Review"),
     ],
   },

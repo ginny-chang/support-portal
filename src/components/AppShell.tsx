@@ -2,10 +2,10 @@ import { ArrowLeft, Sparkles } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AiProvider } from "./AskThis";
 import { useBomCatalog } from "../data/bomCatalog";
-import { canAccess } from "../data/access";
+import { can, canAccess, homeFor } from "../data/access";
 import type { ModuleId } from "../data/access";
 import { documents } from "../data/documents";
 import { firmwareVersions } from "../data/firmware";
@@ -14,6 +14,7 @@ import { filterBoms, parseQuery } from "../data/query";
 import { useParts } from "../data/partCatalog";
 import { useSession } from "../data/session";
 import { useTickets } from "../data/ticketCatalog";
+import { RoleSwitch } from "./RoleSwitch";
 import { Sidebar } from "./Sidebar";
 
 const TopbarSlotContext = createContext<HTMLDivElement | null>(null);
@@ -85,7 +86,8 @@ function AiAnswer({ prompt, role }: { prompt: string; role: string | null }) {
 
 export function AppShell() {
   const location = useLocation();
-  const { name, role } = useSession();
+  const navigate = useNavigate();
+  const { user, role } = useSession();
   const { records } = useBomCatalog();
   const { records: tickets } = useTickets();
   const { records: parts } = useParts();
@@ -117,9 +119,11 @@ export function AppShell() {
             ? "docs"
             : path.startsWith("/firmware")
               ? "firmware"
-              : null;
+              : path.startsWith("/admin")
+                ? "admin"
+                : null;
   const unknown = !moduleId && path !== "/" && path !== "/not-authorized";
-  const denied = path === "/not-authorized" || Boolean(moduleId && !canAccess(role, moduleId));
+  const denied = path === "/not-authorized" || Boolean(moduleId && !canAccess(role, moduleId, user));
   const title = unknown ? "Not found" : denied ? "Not authorized" : creatingBom
       ? "Create BOM"
       : editMatch
@@ -140,7 +144,11 @@ export function AppShell() {
                       ? "Firmware Library"
                       : firmwareDetail
                         ? "Firmware"
-                        : "Service BOM";
+                        : path.startsWith("/admin/roles")
+                          ? "Roles"
+                          : path.startsWith("/admin")
+                            ? "Users"
+                            : "Service BOM";
   const ticketQuery = new URLSearchParams(location.search);
   const ticketType = ticketQuery.get("type");
   const ticketStatus = ticketQuery.get("status");
@@ -149,7 +157,8 @@ export function AppShell() {
     if (ticketType === "claim" || ticketType === "swap") {
       if (record.type !== ticketType) return false;
     }
-    if (!canAccess(role, record.type === "claim" ? "claim" : "swap")) return false;
+    if (!canAccess(role, record.type === "claim" ? "claim" : "swap", user)) return false;
+    if (role === "R1" && record.createdBy !== user?.id) return false;
     if (ticketStatus && record.status !== ticketStatus) return false;
     if (ticketNeedle && ![record.id, record.product, record.assembly, record.request, record.dealer, record.serialNumber].join(" ").toLowerCase().includes(ticketNeedle)) return false;
     return true;
@@ -165,7 +174,7 @@ export function AppShell() {
         : onDocs
           ? documents.length
           : onFirmware
-            ? firmwareVersions.filter((item) => item.status === "Released" || role === "Content owners" || role === "Administrators").length
+            ? firmwareVersions.filter((item) => item.status === "Released" || can(role, "firmware", "edit", user)).length
             : null;
   const crumb = unknown || denied
     ? null
@@ -183,6 +192,11 @@ export function AppShell() {
   useEffect(() => {
     document.title = `${title} · Giant Support Portal`;
   }, [title]);
+
+  useEffect(() => {
+    if (!role || !user || !moduleId) return;
+    if (!canAccess(role, moduleId, user)) navigate(homeFor(role, user), { replace: true });
+  }, [moduleId, navigate, role, user]);
 
   return (
     <AiProvider ask={(prompt) => { setAiPrompt(prompt); setAiOpen(true); }}>
@@ -209,10 +223,7 @@ export function AppShell() {
                     <Sparkles size={16} aria-hidden="true" />
                     AI assistant
                   </button>
-                  <div className="topbar-user">
-                    <span>{name}</span>
-                    <span>{role}</span>
-                  </div>
+                  <RoleSwitch />
                 </div>
               </header>
               <div className="content">

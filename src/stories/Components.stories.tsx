@@ -6,6 +6,8 @@ import type { Column } from "../components/DataTable";
 import { DataTable, TableSkeleton } from "../components/DataTable";
 import { SearchField, SelectField, TextField } from "../components/Fields";
 import { ProductFilter, RevisionFilter, SortHeader, StatusFilter } from "../components/HeaderFilters";
+import { PermissionMatrix } from "../components/PermissionMatrix";
+import { RoleChip } from "../components/RoleChip";
 import { StatusTag } from "../components/StatusTag";
 import { Tabs } from "../components/Tabs";
 import type { TagTone } from "../data/labels";
@@ -205,3 +207,16 @@ function FilterDemo() {
     </div>
   );
 }
+
+export const RoleChips: StoryObj = {
+  render: () => (
+    <div className="chip-row">
+      <RoleChip id="R2" primary />
+      <RoleChip id="R5" />
+    </div>
+  ),
+};
+
+export const RoleMatrix: StoryObj = {
+  render: () => <PermissionMatrix role="R5" />,
+};

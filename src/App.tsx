@@ -2,8 +2,9 @@ import { BrowserRouter, HashRouter, Navigate, Route, Routes, useParams } from "r
 import { AppShell } from "./components/AppShell";
 import { BomCatalogProvider } from "./data/bomCatalog";
 import { PartCatalogProvider } from "./data/partCatalog";
+import { DirectoryProvider } from "./data/directory";
 import { SessionProvider, useSession } from "./data/session";
-import { canAccess } from "./data/access";
+import { canAccess, homeFor } from "./data/access";
 import type { ModuleId } from "./data/access";
 import { TicketCatalogProvider } from "./data/ticketCatalog";
 import { BomCreatePage } from "./pages/BomCreatePage";
@@ -14,6 +15,7 @@ import { FirmwareDetailPage, FirmwareListPage } from "./pages/FirmwarePages";
 import { NotAuthorizedPage, NotFoundPage } from "./pages/SystemPages";
 import { PartDetailPage } from "./pages/PartDetailPage";
 import { PartListPage } from "./pages/PartListPage";
+import { RoleListPage, UserDetailPage, UserListPage } from "./pages/AdminPages";
 import { SignInPage } from "./pages/SignInPage";
 import { TicketCreatePage } from "./pages/TicketCreatePage";
 import { TicketDetailPage } from "./pages/TicketDetailPage";
@@ -23,10 +25,16 @@ const pagesBuild = import.meta.env.BASE_URL !== "/";
 const Router = pagesBuild ? HashRouter : BrowserRouter;
 
 function Guard({ moduleId, children }: { moduleId: ModuleId; children: React.ReactNode }) {
-  const { role } = useSession();
-  if (!role) return <Navigate to="/sign-in" replace />;
-  if (!canAccess(role, moduleId)) return <NotAuthorizedPage />;
+  const { role, user } = useSession();
+  if (!role || !user) return <Navigate to="/sign-in" replace />;
+  if (!canAccess(role, moduleId, user)) return <NotAuthorizedPage />;
   return children;
+}
+
+function HomeRedirect() {
+  const { role, user } = useSession();
+  if (!role || !user) return <Navigate to="/sign-in" replace />;
+  return <Navigate to={homeFor(role, user)} replace />;
 }
 
 function LegacyList({ type }: { type: "claim" | "swap" }) {
@@ -41,6 +49,7 @@ function LegacyDetail({ kind }: { kind: "work" | "claim" }) {
 
 export default function App() {
   return (
+    <DirectoryProvider>
     <SessionProvider>
       <Router basename={pagesBuild ? undefined : import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <BomCatalogProvider>
@@ -49,13 +58,13 @@ export default function App() {
               <Routes>
                 <Route path="/sign-in" element={<SignInPage />} />
                 <Route element={<AppShell />}>
-                  <Route path="/" element={<Navigate to="/bom" replace />} />
+                  <Route path="/" element={<HomeRedirect />} />
                   <Route path="/bom" element={<Guard moduleId="bom"><BomListPage /></Guard>} />
                   <Route path="/bom/new" element={<Guard moduleId="bomWrite"><BomCreatePage /></Guard>} />
                   <Route path="/bom/:bomId/edit" element={<Guard moduleId="bomWrite"><BomCreatePage /></Guard>} />
                   <Route path="/bom/:bomId" element={<Guard moduleId="bom"><BomDetailPage /></Guard>} />
                   <Route path="/tickets" element={<Guard moduleId="tickets"><TicketListPage /></Guard>} />
-                  <Route path="/tickets/new" element={<Guard moduleId="tickets"><TicketCreatePage /></Guard>} />
+                  <Route path="/tickets/new" element={<Guard moduleId="ticketCreate"><TicketCreatePage /></Guard>} />
                   <Route path="/tickets/:ticketId" element={<Guard moduleId="tickets"><TicketDetailPage /></Guard>} />
                   <Route path="/work-orders" element={<LegacyList type="swap" />} />
                   <Route path="/work-orders/new" element={<Navigate to="/tickets/new?type=swap" replace />} />
@@ -70,6 +79,9 @@ export default function App() {
                   <Route path="/docs/:docId" element={<Guard moduleId="docs"><DocDetailPage /></Guard>} />
                   <Route path="/firmware" element={<Guard moduleId="firmware"><FirmwareListPage /></Guard>} />
                   <Route path="/firmware/:versionId" element={<Guard moduleId="firmware"><FirmwareDetailPage /></Guard>} />
+                  <Route path="/admin/users" element={<Guard moduleId="admin"><UserListPage /></Guard>} />
+                  <Route path="/admin/users/:userId" element={<Guard moduleId="admin"><UserDetailPage /></Guard>} />
+                  <Route path="/admin/roles" element={<Guard moduleId="admin"><RoleListPage /></Guard>} />
                   <Route path="/not-authorized" element={<NotAuthorizedPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
@@ -79,5 +91,6 @@ export default function App() {
         </BomCatalogProvider>
       </Router>
     </SessionProvider>
+    </DirectoryProvider>
   );
 }

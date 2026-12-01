@@ -6,19 +6,22 @@ import wordmark from "../assets/giant-wordmark.svg";
 import { Button } from "../components/Button";
 import { SelectMenu } from "../components/SelectMenu";
 import { homeFor } from "../data/access";
-import { ROLES, useSession } from "../data/session";
-import type { PortalRole } from "../data/session";
+import { useDirectory } from "../data/directory";
+import { useSession } from "../data/session";
 
 export function SignInPage() {
   const { signIn } = useSession();
+  const { users } = useDirectory();
   const navigate = useNavigate();
-  const [role, setRole] = useState("");
+  const [userId, setUserId] = useState("");
+  const active = users.filter((user) => user.status === "Active");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ROLES.includes(role as PortalRole)) return;
-    signIn(role as PortalRole);
-    navigate(homeFor(role as PortalRole));
+    const user = active.find((item) => item.id === userId);
+    if (!user) return;
+    signIn(user.id);
+    navigate(homeFor(user.primaryRole, user));
   }
 
   return (
@@ -28,16 +31,19 @@ export function SignInPage() {
         <img src={wordmark} alt="Giant" width={128} height={24} />
         <h1>Sign in</h1>
         <label className="field">
-          <span className="field-label">Role</span>
+          <span className="field-label">User</span>
           <SelectMenu
-            label="Role"
-            value={role}
-            placeholder="Role"
-            options={ROLES.map((item) => ({ value: item, label: item }))}
-            onChange={setRole}
+            label="User"
+            value={userId}
+            placeholder="User"
+            options={active.map((user) => ({
+              value: user.id,
+              label: `${user.name} · ${user.title} · ${user.roles.length} ${user.roles.length === 1 ? "role" : "roles"}`,
+            }))}
+            onChange={setUserId}
           />
         </label>
-        <Button type="submit" disabled={!role}>
+        <Button type="submit" disabled={!userId}>
           Sign in
         </Button>
       </form>
