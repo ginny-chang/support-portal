@@ -1,9 +1,10 @@
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AiProvider } from "./AskThis";
+import { AiBot, AiBotButton } from "./AiBotButton";
 import { useBomCatalog } from "../data/bomCatalog";
 import { can, canAccess, homeFor } from "../data/access";
 import type { ModuleId } from "../data/access";
@@ -218,10 +219,7 @@ export function AppShell() {
                 </div>
                 <div className="topbar-cluster">
                   <div className="topbar-actions" ref={setTopbarSlot} />
-                  <button type="button" className="btn btn-secondary" onClick={() => setAiOpen(true)}>
-                    <Sparkles size={16} aria-hidden="true" />
-                    AI assistant
-                  </button>
+                  <AiBotButton onClick={() => setAiOpen(true)} />
                 </div>
               </header>
               <div className="content">
@@ -237,7 +235,14 @@ export function AppShell() {
                   ×
                 </button>
               </div>
-              <AiAnswer prompt={aiPrompt} role={role} />
+              {aiPrompt ? (
+                <AiAnswer prompt={aiPrompt} role={role} />
+              ) : (
+                <div className="ai-greet">
+                  <AiBot />
+                  <p>Hello{user?.name ? `, ${user.name}` : ""}.</p>
+                </div>
+              )}
             </aside>
           ) : null}
         </TopbarSlotContext.Provider>
