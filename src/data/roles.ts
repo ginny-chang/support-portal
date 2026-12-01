@@ -31,15 +31,15 @@ export interface RoleDefinition {
 }
 
 export const ROLES: RoleDefinition[] = [
-  { id: "R1", name: "Applicant", description: "Create a ticket, add information, and edit or withdraw it while it is a draft. See only their own tickets." },
-  { id: "R2", name: "Service Operations", description: "Assign and track tickets, move status, and correspond with the applicant." },
-  { id: "R3", name: "BOM Owner", description: "Create and update a service BOM, and submit it for review." },
-  { id: "R4", name: "Quality Reviewer", description: "Review claim evidence and the stated cause." },
-  { id: "R5", name: "Approver", description: "Approve or reject a ticket or a BOM revision within the assigned limit." },
-  { id: "R6", name: "Finance", description: "Confirm the credit amount, currency, and tax, and reconcile the posting." },
-  { id: "R7", name: "Parts & Logistics", description: "Carry out a spare part swap and shipment, and view inventory." },
-  { id: "R8", name: "Content Owner", description: "Publish and withdraw technical documents and firmware." },
-  { id: "R9", name: "Administrator", description: "Manage accounts and role assignment." },
+  { id: "R1", name: "申請人", description: "Create a ticket, add information, and edit or withdraw it while it is a draft. See only their own tickets." },
+  { id: "R2", name: "服務營運", description: "Assign and track tickets, move status, and correspond with the applicant." },
+  { id: "R3", name: "BOM 負責人", description: "Create and update a service BOM, and submit it for review." },
+  { id: "R4", name: "品保審查", description: "Review claim evidence and the stated cause." },
+  { id: "R5", name: "核准者", description: "Approve or reject a ticket or a BOM revision within the assigned limit." },
+  { id: "R6", name: "財務", description: "Confirm the credit amount, currency, and tax, and reconcile the posting." },
+  { id: "R7", name: "零件與物流", description: "Carry out a spare part swap and shipment, and view inventory." },
+  { id: "R8", name: "內容負責人", description: "Publish and withdraw technical documents and firmware." },
+  { id: "R9", name: "管理員", description: "Manage accounts and role assignment." },
 ];
 
 const NONE: PermAction[] = [];
