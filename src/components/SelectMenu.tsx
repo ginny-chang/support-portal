@@ -30,16 +30,18 @@ export function SelectMenu({
   value,
   options,
   onChange,
+  placeholder,
 }: {
   label: string;
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
+  placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), ref);
-  const current = options.find((option) => option.value === value) ?? options[0];
+  const current = options.find((option) => option.value === value) ?? (placeholder ? undefined : options[0]);
 
   return (
     <div className="select-menu" ref={ref}>
@@ -51,7 +53,7 @@ export function SelectMenu({
         aria-haspopup="listbox"
         onClick={() => setOpen((currentOpen) => !currentOpen)}
       >
-        <span>{current?.label ?? ""}</span>
+        <span className={current ? undefined : "select-placeholder"}>{current?.label ?? placeholder ?? ""}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </button>
       {open ? (
