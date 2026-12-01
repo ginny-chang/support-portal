@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { PermissionMatrix } from "../components/PermissionMatrix";
 import { RoleChip } from "../components/RoleChip";
 import { Button } from "../components/Button";
+import { Checkbox } from "../components/Checkbox";
 import type { Column } from "../components/DataTable";
 import { DataTable } from "../components/DataTable";
 import { SearchField } from "../components/Fields";
@@ -207,10 +208,10 @@ export function UserDetailPage() {
         <h2 className="section-title">Roles</h2>
         <div className="role-checks">
           {ROLES.map((item) => (
-            <label key={item.id} className="role-check">
-              <input type="checkbox" checked={draft.roles.includes(item.id)} onChange={() => toggleRole(item.id)} />
+            <div key={item.id} className="role-check">
+              <Checkbox checked={draft.roles.includes(item.id)} label={item.name} onChange={() => toggleRole(item.id)} />
               <span>{item.name}</span>
-            </label>
+            </div>
           ))}
         </div>
         <label className="field">
@@ -227,10 +228,10 @@ export function UserDetailPage() {
             <h2 className="section-title">Approval limit</h2>
             <div className="role-checks">
               {APPROVAL_SCOPES.map((scope) => (
-                <label key={scope} className="role-check">
-                  <input type="checkbox" checked={draft.approval?.scopes.includes(scope) ?? false} onChange={() => toggleScope(scope)} />
+                <div key={scope} className="role-check">
+                  <Checkbox checked={draft.approval?.scopes.includes(scope) ?? false} label={SCOPE_LABEL[scope]} onChange={() => toggleScope(scope)} />
                   <span>{SCOPE_LABEL[scope]}</span>
-                </label>
+                </div>
               ))}
             </div>
             <div className="page-actions">

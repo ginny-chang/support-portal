@@ -1,38 +1,32 @@
+import { useMemo } from "react";
+import type { Column } from "./DataTable";
+import { DataTable } from "./DataTable";
 import { ACCESS_MODULES, MATRIX, PERM_ACTIONS, roleById } from "../data/roles";
-import type { RoleId } from "../data/roles";
+import type { AccessModule, RoleId } from "../data/roles";
 
 export function PermissionMatrix({ role }: { role: RoleId }) {
   const definition = roleById(role);
+  const columns = useMemo<Column<{ id: AccessModule; label: string }>[]>(
+    () => [
+      { id: "module", header: "Module", render: (row) => row.label },
+      ...PERM_ACTIONS.map((action) => ({
+        id: action.id,
+        header: action.label,
+        width: "110px",
+        render: (row: { id: AccessModule }) => {
+          const allowed = MATRIX[role][row.id].includes(action.id);
+          return <span className={allowed ? "matrix-yes" : "matrix-no"}>{allowed ? "Yes" : "No"}</span>;
+        },
+      })),
+    ],
+    [role],
+  );
   return (
-    <table className="matrix">
-      <caption>
+    <>
+      <p className="section-title">
         {definition.name}. {definition.description}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Module</th>
-          {PERM_ACTIONS.map((action) => (
-            <th key={action.id} scope="col">
-              {action.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {ACCESS_MODULES.map((module) => (
-          <tr key={module.id}>
-            <th scope="row">{module.label}</th>
-            {PERM_ACTIONS.map((action) => {
-              const allowed = MATRIX[role][module.id].includes(action.id);
-              return (
-                <td key={action.id}>
-                  <span className={allowed ? "matrix-yes" : "matrix-no"}>{allowed ? "Yes" : "No"}</span>
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      </p>
+      <DataTable caption={`${definition.name} permissions`} columns={columns} rows={[...ACCESS_MODULES]} rowKey={(row) => row.id} empty="No modules" />
+    </>
   );
 }
