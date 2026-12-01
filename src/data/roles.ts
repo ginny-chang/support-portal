@@ -39,7 +39,7 @@ export const ROLES: RoleDefinition[] = [
   { id: "R6", name: "財務", description: "Confirm the credit amount, currency, and tax, and reconcile the posting." },
   { id: "R7", name: "零件與物流", description: "Carry out a spare part swap and shipment, and view inventory." },
   { id: "R8", name: "內容負責人", description: "Publish and withdraw technical documents and firmware." },
-  { id: "R9", name: "管理員", description: "Manage accounts and role assignment." },
+  { id: "R9", name: "管理員", description: "Manage accounts and role assignment, and view every module." },
 ];
 
 const NONE: PermAction[] = [];
@@ -57,7 +57,7 @@ export const MATRIX: Record<RoleId, Record<AccessModule, PermAction[]>> = {
   R6: { bom: NONE, claim: cell("view", "edit"), swap: NONE, parts: NONE, docs: NONE, firmware: NONE, admin: NONE },
   R7: { bom: NONE, claim: NONE, swap: cell("view", "edit"), parts: cell("view"), docs: NONE, firmware: NONE, admin: NONE },
   R8: { bom: NONE, claim: NONE, swap: NONE, parts: NONE, docs: cell("view", "create", "edit", "publish"), firmware: cell("view", "create", "edit", "publish"), admin: NONE },
-  R9: { bom: NONE, claim: NONE, swap: NONE, parts: NONE, docs: NONE, firmware: NONE, admin: cell("view", "create", "edit") },
+  R9: { bom: cell("view"), claim: cell("view"), swap: cell("view"), parts: cell("view"), docs: cell("view"), firmware: cell("view"), admin: cell("view", "create", "edit") },
 };
 
 export function roleName(id: RoleId): string {

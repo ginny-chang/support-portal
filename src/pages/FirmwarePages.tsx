@@ -16,7 +16,7 @@ export function FirmwareListPage() {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return firmwareVersions.filter((record) => {
-      if (record.status !== "Released" && !can(role, "firmware", "edit", user)) return false;
+      if (record.status !== "Released" && !can(role, "firmware", "edit", user) && role !== "R9") return false;
       return !needle || [record.id, record.product, record.hardware, record.version, record.status, record.channel].join(" ").toLowerCase().includes(needle);
     });
   }, [query, role, user]);
@@ -64,7 +64,7 @@ export function FirmwareDetailPage() {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  if (!record || (record.status !== "Released" && !can(role, "firmware", "edit", user))) {
+  if (!record || (record.status !== "Released" && !can(role, "firmware", "edit", user) && role !== "R9")) {
     return (
       <div className="empty-page">
         <p>Firmware version not found</p>

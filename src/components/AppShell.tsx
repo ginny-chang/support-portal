@@ -174,7 +174,7 @@ export function AppShell() {
         : onDocs
           ? documents.length
           : onFirmware
-            ? firmwareVersions.filter((item) => item.status === "Released" || can(role, "firmware", "edit", user)).length
+            ? firmwareVersions.filter((item) => item.status === "Released" || can(role, "firmware", "edit", user) || role === "R9").length
             : null;
   const crumb = unknown || denied
     ? null
