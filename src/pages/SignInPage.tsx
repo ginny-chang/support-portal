@@ -15,7 +15,7 @@ export function SignInPage() {
   const { signIn } = useSession();
   const { users } = useDirectory();
   const navigate = useNavigate();
-  const [roleId, setRoleId] = useState("");
+  const [roleId, setRoleId] = useState<RoleId>("R9");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,12 +36,11 @@ export function SignInPage() {
           <SelectMenu
             label="Role"
             value={roleId}
-            placeholder="Role"
             options={ROLES.map((role) => ({ value: role.id, label: role.name }))}
             onChange={(value) => setRoleId(value as RoleId)}
           />
         </label>
-        <Button type="submit" disabled={!roleId}>
+        <Button type="submit">
           Sign in
         </Button>
       </form>
