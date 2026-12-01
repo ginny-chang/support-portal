@@ -2,7 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main, feat/proposed-navigation-flow]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
           path: site-main
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: feat/proposed-navigation-flow
           path: site-preview
       - uses: actions/setup-node@v4
         with:
