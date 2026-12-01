@@ -1,10 +1,7 @@
 import L from "leaflet";
-import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "leaflet/dist/leaflet.css";
-import { TopbarSlot } from "../components/AppShell";
-import { Button } from "../components/Button";
 import type { Column } from "../components/DataTable";
 import { DataTable } from "../components/DataTable";
 import { SearchField } from "../components/Fields";
@@ -155,11 +152,6 @@ export function PartListPage() {
 
   return (
     <div className="page parts-dashboard">
-      <TopbarSlot>
-        <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/parts/new")}>
-          Create Spare Part
-        </Button>
-      </TopbarSlot>
       <section className="dash-stats" aria-label="Stock summary">
         <article>
           <span>SKUs</span>

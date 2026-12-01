@@ -1,6 +1,8 @@
 # Giant Support Portal
 
-Design prototype for the Giant After Sales Services portal. This slice is desktop only, at 1440px, and covers the Service BOM list and detail. There is no backend. BOM records, part IDs, people, and dates are mock data.
+Design prototype for the Giant After Sales Services portal. Desktop layout at 1440px. There is no backend. Records, people, and dates are sample data.
+
+Sign in by choosing a role. The shell then opens the first module that role can see. Service operations covers Service BOM and Service Tickets (Quality Claim and Spare part swap). Inventory and documents covers Spare Part Management, Technical Documents, and Firmware Library. AI assistant opens from the top bar. Unknown paths show Not found. A signed-in role without that module sees Not authorized.
 
 ## Develop
 

@@ -13,6 +13,8 @@ export interface BomQuery {
   column: ColumnFocus;
   sort: SortKey;
   dir: SortDir;
+  effectiveFrom: string;
+  effectiveTo: string;
 }
 
 export const defaultQuery: BomQuery = {
@@ -22,6 +24,8 @@ export const defaultQuery: BomQuery = {
   column: "",
   sort: "updated",
   dir: "desc",
+  effectiveFrom: "",
+  effectiveTo: "",
 };
 
 const statuses = new Set<BomStatus>(["draft", "in_review", "released", "superseded", "obsolete"]);
@@ -43,6 +47,8 @@ export function parseQuery(params: URLSearchParams): BomQuery {
     column: column === "product" || column === "assembly" ? column : "",
     sort: sort && sorts.has(sort as SortKey) ? (sort as SortKey) : "updated",
     dir: dir === "asc" || dir === "desc" ? dir : "desc",
+    effectiveFrom: params.get("from") ?? "",
+    effectiveTo: params.get("to") ?? "",
   };
 }
 
@@ -54,6 +60,8 @@ export function toSearchParams(query: BomQuery): URLSearchParams {
   if (query.column) params.set("column", query.column);
   if (query.sort !== "updated") params.set("sort", query.sort);
   if (query.dir !== "desc") params.set("dir", query.dir);
+  if (query.effectiveFrom) params.set("from", query.effectiveFrom);
+  if (query.effectiveTo) params.set("to", query.effectiveTo);
   return params;
 }
 
@@ -74,6 +82,8 @@ export function filterBoms(records: BomRecord[], query: BomQuery): BomRecord[] {
   return records.filter((record) => {
     if (query.revisions.length && !query.revisions.includes(record.revision)) return false;
     if (query.statuses.length && !query.statuses.includes(record.status)) return false;
+    if (query.effectiveFrom && (!record.effectiveDate || record.effectiveDate < query.effectiveFrom)) return false;
+    if (query.effectiveTo && (!record.effectiveDate || record.effectiveDate > query.effectiveTo)) return false;
     if (needle && !haystack(record).includes(needle)) return false;
     return true;
   });

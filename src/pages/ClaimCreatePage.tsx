@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TopbarSlot } from "../components/AppShell";
@@ -18,10 +18,6 @@ export function ClaimCreatePage() {
   const [dealer, setDealer] = useState("");
   const [description, setDescription] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
-  const pristine = useMemo(
-    () => !name.trim() && !dealer.trim() && !description.trim() && claimType === "Warranty",
-    [claimType, dealer, description, name],
-  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,11 +40,9 @@ export function ClaimCreatePage() {
   return (
     <form className="page create" id="claim-draft" onSubmit={submit}>
       <TopbarSlot>
-        {pristine ? (
-          <Link className="btn btn-secondary" to="/claims">
-            Cancel
-          </Link>
-        ) : null}
+        <Link className="btn btn-secondary" to="/tickets?type=claim">
+          Cancel
+        </Link>
         <Button type="submit" form="claim-draft">
           Save draft
         </Button>

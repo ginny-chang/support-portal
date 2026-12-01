@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TopbarSlot } from "../components/AppShell";
@@ -21,10 +21,6 @@ export function PartCreatePage() {
   const [location, setLocation] = useState("");
   const [serviceability, setServiceability] = useState<Serviceability>("replaceable");
   const [errors, setErrors] = useState<string[]>([]);
-  const pristine = useMemo(
-    () => !partId.trim() && !description.trim() && quantity === 1 && unit === "ea" && !location.trim() && serviceability === "replaceable",
-    [description, location, partId, quantity, serviceability, unit],
-  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,11 +41,9 @@ export function PartCreatePage() {
   return (
     <form className="page create" id="part-draft" onSubmit={submit}>
       <TopbarSlot>
-        {pristine ? (
-          <Link className="btn btn-secondary" to="/parts">
-            Cancel
-          </Link>
-        ) : null}
+        <Link className="btn btn-secondary" to="/parts">
+          Cancel
+        </Link>
         <Button type="submit" form="part-draft">
           Save draft
         </Button>

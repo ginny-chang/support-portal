@@ -105,7 +105,15 @@ export function DataTable<T>({
                 .filter(Boolean)
                 .join(" ");
               return (
-                <tr key={key} className={className || undefined} onClick={() => onRowClick?.(row)}>
+                <tr
+                  key={key}
+                  className={className || undefined}
+                  onClick={(event) => {
+                    const target = event.target as HTMLElement;
+                    if (target.closest("a, button, input, label, select")) return;
+                    onRowClick?.(row);
+                  }}
+                >
                   {selectable ? (
                     <td>
                       <Checkbox

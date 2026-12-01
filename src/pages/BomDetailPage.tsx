@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { AskThis } from "../components/AskThis";
 import { TopbarSlot } from "../components/AppShell";
 import { Button } from "../components/Button";
 import { SelectMenu } from "../components/SelectMenu";
@@ -16,9 +17,9 @@ import { StatusTag } from "../components/StatusTag";
 export function BomDetailPage() {
   const navigate = useNavigate();
   const { bomId = "" } = useParams();
-  const { records, submitForReview, releaseBom } = useBomCatalog();
+  const { records, submitForReview, releaseBom, returnToDraft } = useBomCatalog();
   const record = records.find((item) => item.id === bomId);
-  const [panel, setPanel] = useState<"review" | "release" | null>(null);
+  const [panel, setPanel] = useState<"review" | "release" | "return" | null>(null);
   const [auditOpen, setAuditOpen] = useState(false);
   const auditRef = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
@@ -124,9 +125,18 @@ export function BomDetailPage() {
     setPanel(null);
   }
 
+  function submitReturn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!reason.trim()) return;
+    returnToDraft(bom.id, reason);
+    setPanel(null);
+    setReason("");
+  }
+
   return (
     <div className="page">
       <TopbarSlot>
+        <AskThis id={bom.id} />
         <Button variant="secondary" onClick={() => setAuditOpen(true)}>
           Audit history
         </Button>
@@ -137,7 +147,21 @@ export function BomDetailPage() {
           <Button onClick={() => setPanel("review")}>Submit for review</Button>
         ) : null}
         {bom.status === "in_review" ? <Button onClick={() => setPanel("release")}>Release</Button> : null}
+        {bom.status === "in_review" ? (
+          <Button variant="secondary" onClick={() => setPanel("return")}>
+            Return for revision
+          </Button>
+        ) : null}
       </TopbarSlot>
+      {panel === "return" ? (
+        <form className="action-panel" onSubmit={submitReturn}>
+          <label className="field field-wide">
+            <span className="field-label">Reason</span>
+            <input className="control" value={reason} onChange={(event) => setReason(event.target.value)} />
+          </label>
+          <Button type="submit">Return for revision</Button>
+        </form>
+      ) : null}
       {panel === "review" ? (
         <form className="action-panel" onSubmit={submitReview}>
           <label className="field">

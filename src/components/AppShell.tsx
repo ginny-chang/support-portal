@@ -1,13 +1,19 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, Outlet, useLocation, useSearchParams } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { AiProvider } from "./AskThis";
 import { useBomCatalog } from "../data/bomCatalog";
-import { useClaims } from "../data/claimCatalog";
-import { useParts } from "../data/partCatalog";
+import { canAccess } from "../data/access";
+import type { ModuleId } from "../data/access";
+import { documents } from "../data/documents";
+import { firmwareVersions } from "../data/firmware";
+import { workOrderStatusLabel } from "../data/labels";
 import { filterBoms, parseQuery } from "../data/query";
-import { useWorkOrders } from "../data/workOrderCatalog";
+import { useParts } from "../data/partCatalog";
+import { useSession } from "../data/session";
+import { useTickets } from "../data/ticketCatalog";
 import { Sidebar } from "./Sidebar";
 
 const TopbarSlotContext = createContext<HTMLDivElement | null>(null);
@@ -19,124 +25,214 @@ export function TopbarSlot({ children }: { children: ReactNode }) {
 }
 
 function listFrom(state: unknown): string {
-  if (state && typeof state === "object" && "from" in state && typeof state.from === "string") {
-    return state.from;
-  }
+  if (state && typeof state === "object" && "from" in state && typeof state.from === "string") return state.from;
   return "";
+}
+
+function AiAnswer({ prompt, role }: { prompt: string; role: string | null }) {
+  const { records: tickets } = useTickets();
+  const { records: boms } = useBomCatalog();
+  const { records: parts } = useParts();
+  const ticket = tickets.find((item) => item.id === prompt);
+  const bom = boms.find((item) => item.id === prompt);
+  const part = parts.find((item) => item.partId === prompt);
+  const document = documents.find((item) => item.id === prompt);
+  const firmware = firmwareVersions.find((item) => item.id === prompt);
+  if (ticket) {
+    return (
+      <p>
+        {ticket.type === "claim" ? "Quality Claim" : "Spare part swap"} {ticket.id} is {workOrderStatusLabel(ticket.status)}
+        {ticket.bomId ? `, Service BOM ${ticket.bomId} ${ticket.bomRevision}` : ""}.{" "}
+        <Link to={`/tickets/${ticket.id}`}>{ticket.id}</Link>
+        {role ? ` Read-only for ${role}.` : ""}
+      </p>
+    );
+  }
+  if (bom) {
+    return (
+      <p>
+        Service BOM {bom.id} revision {bom.revision}. <Link to={`/bom/${bom.id}`}>{bom.id}</Link>
+        {role ? ` Read-only for ${role}.` : ""}
+      </p>
+    );
+  }
+  if (part) {
+    return (
+      <p>
+        {part.partId} on hand {part.quantity} {part.unit}. <Link to={`/parts/${part.partId}`}>{part.partId}</Link>
+        {role ? ` Read-only for ${role}.` : ""}
+      </p>
+    );
+  }
+  if (document) {
+    return (
+      <p>
+        {document.title} revision {document.revision}. <Link to={`/docs/${document.id}`}>{document.id}</Link>
+        {role ? ` Read-only for ${role}.` : ""}
+      </p>
+    );
+  }
+  if (firmware) {
+    return (
+      <p>
+        {firmware.product} {firmware.version}, {firmware.status}. <Link to={`/firmware/${firmware.id}`}>{firmware.id}</Link>
+        {role ? ` Read-only for ${role}.` : ""}
+      </p>
+    );
+  }
+  return <p>{prompt ? `${prompt} is outside this role.` : "AI assistant"}</p>;
 }
 
 export function AppShell() {
   const location = useLocation();
-  const [params] = useSearchParams();
+  const { name, role } = useSession();
   const { records } = useBomCatalog();
-  const { records: workOrders } = useWorkOrders();
-  const { records: claims } = useClaims();
+  const { records: tickets } = useTickets();
   const { records: parts } = useParts();
-  const editMatch = location.pathname.match(/^\/bom\/([^/]+)\/edit$/);
-  const creatingBom = location.pathname === "/bom/new";
-  const editing = Boolean(editMatch);
-  const bomDetail = location.pathname.startsWith("/bom/") && !creatingBom && !editing;
-  const creatingWork = location.pathname === "/work-orders/new";
-  const workDetail = /^\/work-orders\/(?!new$)[^/]+$/.test(location.pathname);
-  const creatingClaim = location.pathname === "/claims/new";
-  const claimDetail = /^\/claims\/(?!new$)[^/]+$/.test(location.pathname);
-  const creatingPart = location.pathname === "/parts/new";
-  const partDetail = /^\/parts\/(?!new$)[^/]+$/.test(location.pathname);
-  const onBomList = location.pathname === "/bom";
-  const onWorkList = location.pathname === "/work-orders";
-  const onClaimList = location.pathname === "/claims";
-  const onPartList = location.pathname === "/parts";
-  const backTo = `/bom${listFrom(location.state)}`;
-  const countParams = onBomList ? params : new URLSearchParams(listFrom(location.state).replace(/^\?/, ""));
-  const count = onWorkList
-    ? workOrders.length
-    : onClaimList
-      ? claims.length
-      : onPartList
-        ? parts.length
-        : filterBoms(records, parseQuery(countParams)).length;
-  const countLabel = onWorkList
-    ? "Service Work Order"
-    : onClaimList
-      ? "Quality Claim"
-      : onPartList
-        ? "Spare Part Management"
-        : "Service BOM";
-  const pageTitle = creatingPart
-    ? "Create Spare Part"
-    : onPartList
-      ? "Spare Part Management"
-      : partDetail
-        ? "Spare Part Management detail"
-        : creatingClaim
-          ? "Create Quality Claim"
-          : onClaimList
-            ? "Quality Claim"
-            : claimDetail
-              ? "Quality Claim detail"
-              : creatingWork
-                ? "Create Service Work Order"
-                : onWorkList
-                  ? "Service Work Order"
-                  : workDetail
-                    ? "Service Work Order detail"
-                    : creatingBom
-                      ? "Create BOM"
-                      : editing
-                        ? "Update BOM"
-                        : bomDetail
-                          ? "Service BOM detail"
-                          : "Service BOM";
-  const crumb = partDetail
-    ? { to: "/parts", label: "Spare Part Management" }
-    : claimDetail
-      ? { to: "/claims", label: "Quality Claim" }
-      : workDetail
-        ? { to: "/work-orders", label: "Service Work Order" }
-        : bomDetail
-          ? { to: backTo, label: "Service BOM" }
-          : null;
   const [topbarSlot, setTopbarSlot] = useState<HTMLDivElement | null>(null);
-
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const path = location.pathname;
+  const creatingBom = path === "/bom/new";
+  const editMatch = path.match(/^\/bom\/([^/]+)\/edit$/);
+  const bomDetail = path.startsWith("/bom/") && !creatingBom && !editMatch;
+  const ticketDetail = /^\/tickets\/(?!new$)[^/]+$/.test(path);
+  const partDetail = /^\/parts\/(?!new$)[^/]+$/.test(path);
+  const docDetail = /^\/docs\/[^/]+$/.test(path);
+  const firmwareDetail = /^\/firmware\/[^/]+$/.test(path);
+  const onBomList = path === "/bom";
+  const onTickets = path === "/tickets";
+  const onParts = path === "/parts";
+  const onDocs = path === "/docs";
+  const onFirmware = path === "/firmware";
+  const moduleId: ModuleId | null = creatingBom || editMatch
+    ? "bomWrite"
+    : path.startsWith("/bom")
+      ? "bom"
+      : path.startsWith("/tickets")
+        ? "tickets"
+        : path.startsWith("/parts")
+          ? "parts"
+          : path.startsWith("/docs")
+            ? "docs"
+            : path.startsWith("/firmware")
+              ? "firmware"
+              : null;
+  const unknown = !moduleId && path !== "/" && path !== "/not-authorized";
+  const denied = path === "/not-authorized" || Boolean(moduleId && !canAccess(role, moduleId));
+  const title = unknown ? "Not found" : denied ? "Not authorized" : creatingBom
+      ? "Create BOM"
+      : editMatch
+        ? "Update BOM"
+        : path === "/tickets/new"
+          ? "New Ticket"
+          : onTickets
+            ? "Service Tickets"
+            : ticketDetail
+              ? "Service Ticket"
+              : onParts || partDetail
+                ? "Spare Part Management"
+                : onDocs
+                  ? "Technical Documents"
+                  : docDetail
+                    ? "Technical Document"
+                    : onFirmware
+                      ? "Firmware Library"
+                      : firmwareDetail
+                        ? "Firmware"
+                        : "Service BOM";
+  const ticketQuery = new URLSearchParams(location.search);
+  const ticketType = ticketQuery.get("type");
+  const ticketStatus = ticketQuery.get("status");
+  const ticketNeedle = (ticketQuery.get("q") ?? "").trim().toLowerCase();
+  const visibleTickets = tickets.filter((record) => {
+    if (ticketType === "claim" || ticketType === "swap") {
+      if (record.type !== ticketType) return false;
+    }
+    if (!canAccess(role, record.type === "claim" ? "claim" : "swap")) return false;
+    if (ticketStatus && record.status !== ticketStatus) return false;
+    if (ticketNeedle && ![record.id, record.product, record.assembly, record.request, record.dealer, record.serialNumber].join(" ").toLowerCase().includes(ticketNeedle)) return false;
+    return true;
+  });
+  const count = unknown || denied
+    ? null
+    : onBomList
+    ? filterBoms(records, parseQuery(new URLSearchParams(location.search))).length
+    : onTickets
+      ? visibleTickets.length
+      : onParts
+        ? parts.length
+        : onDocs
+          ? documents.length
+          : onFirmware
+            ? firmwareVersions.filter((item) => item.status === "Released" || role === "Content owners" || role === "Administrators").length
+            : null;
+  const crumb = unknown || denied
+    ? null
+    : ticketDetail
+    ? { to: `/tickets${listFrom(location.state)}`, label: "Service Tickets" }
+    : partDetail
+      ? { to: "/parts", label: "Spare Part Management" }
+      : docDetail
+        ? { to: "/docs", label: "Technical Documents" }
+        : firmwareDetail
+          ? { to: "/firmware", label: "Firmware Library" }
+          : bomDetail
+            ? { to: `/bom${listFrom(location.state)}`, label: "Service BOM" }
+            : null;
   useEffect(() => {
-    document.title = `${pageTitle} · Giant Support Portal`;
-  }, [pageTitle]);
+    document.title = `${title} · Giant Support Portal`;
+  }, [title]);
 
   return (
-    <div className="app-frame">
-      <TopbarSlotContext.Provider value={topbarSlot}>
-      <div className="shell">
-        <Sidebar />
-        <div className="main">
-          <header className="topbar">
-            <div className="topbar-title">
-              {editing ? (
-                <Link className="crumb" to={`/bom/${editMatch?.[1]}`} aria-label="Back">
-                  <ArrowLeft size={18} aria-hidden="true" />
-                </Link>
-              ) : null}
-              {crumb ? (
-                <Link className="crumb crumb-parent" to={crumb.to}>
-                  <ArrowLeft size={14} aria-hidden="true" />
-                  {crumb.label}
-                </Link>
-              ) : (
-                <h1>{pageTitle}</h1>
-              )}
-              {onBomList || onWorkList || onClaimList || onPartList ? (
-                <span className="title-count" aria-label={`${count} ${countLabel}`}>
-                  {count}
-                </span>
-              ) : null}
+    <AiProvider ask={(prompt) => { setAiPrompt(prompt); setAiOpen(true); }}>
+      <div className="app-frame">
+        <TopbarSlotContext.Provider value={topbarSlot}>
+          <div className="shell">
+            <Sidebar />
+            <div className="main">
+              <header className="topbar">
+                <div className="topbar-title">
+                  {crumb ? (
+                    <Link className="crumb crumb-parent" to={crumb.to}>
+                      <ArrowLeft size={14} aria-hidden="true" />
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <h1>{title}</h1>
+                  )}
+                  {count !== null ? <span className="title-count">{count}</span> : null}
+                </div>
+                <div className="topbar-cluster">
+                  <div className="topbar-actions" ref={setTopbarSlot} />
+                  <button type="button" className="btn btn-secondary" onClick={() => setAiOpen(true)}>
+                    <Sparkles size={16} aria-hidden="true" />
+                    AI assistant
+                  </button>
+                  <div className="topbar-user">
+                    <span>{name}</span>
+                    <span>{role}</span>
+                  </div>
+                </div>
+              </header>
+              <div className="content">
+                <Outlet />
+              </div>
             </div>
-            <div className="topbar-actions" ref={setTopbarSlot} />
-          </header>
-          <div className="content">
-            <Outlet />
           </div>
-        </div>
+          {aiOpen ? (
+            <aside className="ai-panel" aria-label="AI assistant">
+              <div className="audit-dialog-head">
+                <h2>AI assistant</h2>
+                <button type="button" className="icon-btn" aria-label="Close" onClick={() => setAiOpen(false)}>
+                  ×
+                </button>
+              </div>
+              <AiAnswer prompt={aiPrompt} role={role} />
+            </aside>
+          ) : null}
+        </TopbarSlotContext.Provider>
       </div>
-      </TopbarSlotContext.Provider>
-    </div>
+    </AiProvider>
   );
 }

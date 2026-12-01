@@ -23,6 +23,7 @@ interface BomCatalogValue {
   updateBom: (id: string, input: BomWriteInput) => string;
   submitForReview: (id: string, reason: string) => void;
   releaseBom: (id: string, input: { approver: string; effectiveDate: string; change: string }) => void;
+  returnToDraft: (id: string, reason: string) => void;
 }
 
 const BomCatalogContext = createContext<BomCatalogValue | null>(null);
@@ -154,6 +155,22 @@ export function BomCatalogProvider({ children }: { children: ReactNode }) {
             }
             return record;
           }),
+        );
+      },
+      returnToDraft(id, reason) {
+        if (!reason.trim()) return;
+        const updatedAt = taipeiStamp();
+        setRecords((current) =>
+          current.map((record) =>
+            record.id === id && record.status === "in_review"
+              ? {
+                  ...record,
+                  status: "draft" as BomStatus,
+                  updatedAt,
+                  audit: [...record.audit, { at: updatedAt, actor: CURRENT_USER, action: `Return for revision — ${reason.trim()}` }],
+                }
+              : record,
+          ),
         );
       },
     }),

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
+import { BomCatalogProvider } from "../data/bomCatalog";
 import { BomDetailPage } from "../pages/BomDetailPage";
 import { BomListPage } from "../pages/BomListPage";
 
@@ -14,14 +15,16 @@ export default meta;
 function Screen({ path }: { path: string }) {
   return (
     <MemoryRouter initialEntries={[path]}>
-      <div className="screen-host">
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/bom" element={<BomListPage />} />
-            <Route path="/bom/:bomId" element={<BomDetailPage />} />
-          </Route>
-        </Routes>
-      </div>
+      <BomCatalogProvider>
+        <div className="screen-host">
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/bom" element={<BomListPage />} />
+              <Route path="/bom/:bomId" element={<BomDetailPage />} />
+            </Route>
+          </Routes>
+        </div>
+      </BomCatalogProvider>
     </MemoryRouter>
   );
 }

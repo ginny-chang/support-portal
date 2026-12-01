@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TopbarSlot } from "../components/AppShell";
@@ -45,11 +45,6 @@ export function WorkOrderCreatePage() {
     value: line.partId,
     label: line.description ? `${line.partId} ${line.description}` : line.partId,
   }));
-  const pristine = useMemo(
-    () => !bomId && !serialNumber.trim() && !dealer.trim() && !request.trim() && lines.length === 0,
-    [bomId, dealer, lines.length, request, serialNumber],
-  );
-
   function chooseBom(nextId: string) {
     setBomId(nextId);
     setLines([]);
@@ -95,11 +90,9 @@ export function WorkOrderCreatePage() {
   return (
     <form className="page create" id="work-order-draft" onSubmit={submit}>
       <TopbarSlot>
-        {pristine ? (
-          <Link className="btn btn-secondary" to="/work-orders">
-            Cancel
-          </Link>
-        ) : null}
+        <Link className="btn btn-secondary" to="/tickets?type=swap">
+          Cancel
+        </Link>
         <Button type="submit" form="work-order-draft">
           Save draft
         </Button>

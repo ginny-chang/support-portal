@@ -5,7 +5,9 @@ import { revisions } from "../data/bom";
 import type { BomRecord } from "../data/bom";
 import { formatDate, formatDateTime } from "../data/format";
 import { statusLabel, statusTone } from "../data/labels";
+import { canAccess } from "../data/access";
 import { useBomCatalog } from "../data/bomCatalog";
+import { useSession } from "../data/session";
 import { filterBoms, parseQuery, sortBoms, toSearchParams } from "../data/query";
 import type { BomQuery } from "../data/query";
 import { TopbarSlot } from "../components/AppShell";
@@ -19,6 +21,7 @@ import { StatusTag } from "../components/StatusTag";
 
 export function BomListPage() {
   const { records } = useBomCatalog();
+  const { role } = useSession();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -187,10 +190,22 @@ export function BomListPage() {
             update({ q: value });
           }}
         />
-        <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/bom/new")}>
-          Create BOM
-        </Button>
+        {canAccess(role, "bomWrite") ? (
+          <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/bom/new")}>
+            Create BOM
+          </Button>
+        ) : null}
       </TopbarSlot>
+      <div className="date-filter">
+        <label className="field">
+          <span className="field-label">Effective Date</span>
+          <input className="control" type="date" value={query.effectiveFrom} onChange={(event) => update({ effectiveFrom: event.target.value })} />
+        </label>
+        <label className="field">
+          <span className="field-label">To</span>
+          <input className="control" type="date" value={query.effectiveTo} onChange={(event) => update({ effectiveTo: event.target.value })} />
+        </label>
+      </div>
       <DataTable
         caption="Service BOM"
         columns={columns}
