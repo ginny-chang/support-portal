@@ -1,3 +1,4 @@
+import { Calendar } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatDate } from "../data/format";
 
@@ -64,7 +65,8 @@ export function EffectiveRange({
   return (
     <div className="range-field" ref={ref}>
       <button type="button" className="control range-trigger" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
-        {label}
+        <Calendar size={15} aria-hidden="true" />
+        <span>{label}</span>
       </button>
       {open ? (
         <div className="range-pop" role="dialog" aria-label="Effective Date">

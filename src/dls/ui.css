@@ -2176,8 +2176,12 @@ table.data .align-right {
 }
 
 .bom-toolbar .search {
-  flex: 1;
-  min-width: 0;
+  flex: none;
+  width: auto;
+}
+
+.bom-toolbar .search input {
+  width: 42ch;
 }
 
 .range-field {
@@ -2186,7 +2190,11 @@ table.data .align-right {
 }
 
 .range-trigger {
-  width: 240px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-width: 200px;
   font: inherit;
   text-align: left;
   cursor: pointer;

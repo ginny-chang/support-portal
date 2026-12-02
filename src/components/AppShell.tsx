@@ -176,6 +176,7 @@ export function AppShell() {
   const path = location.pathname;
   const onBom = path === "/bom" || path.startsWith("/bom/");
   const creatingBom = path === "/bom/new";
+  const showAi = !creatingBom;
   const editMatch = path.match(/^\/bom\/([^/]+)\/edit$/);
   const bomDetail = path.startsWith("/bom/") && !creatingBom && !editMatch;
   const ticketDetail = /^\/tickets\/(?!new$)[^/]+$/.test(path);
@@ -320,11 +321,15 @@ export function AppShell() {
     if (!canAccess(role, moduleId, user)) navigate(homeFor(role, user), { replace: true });
   }, [moduleId, navigate, role, user]);
 
+  useEffect(() => {
+    if (creatingBom) setAiOpen(false);
+  }, [creatingBom]);
+
   return (
     <AiProvider ask={(prompt) => ask(prompt)}>
       <div className="app-frame">
         <TopbarSlotContext.Provider value={topbarSlot}>
-          <div className={aiOpen ? "shell is-ai-open" : "shell"}>
+          <div className={showAi && aiOpen ? "shell is-ai-open" : "shell"}>
             <Sidebar />
             <div className="main">
               <header className="topbar">
@@ -341,14 +346,14 @@ export function AppShell() {
                 </div>
                 <div className="topbar-cluster">
                   <div className="topbar-actions" ref={setTopbarSlot} />
-                  <AiBotButton onClick={() => setAiOpen(true)} />
+                  {showAi ? <AiBotButton onClick={() => setAiOpen(true)} /> : null}
                 </div>
               </header>
               <div className="workspace">
                 <div className="content">
                   <Outlet />
                 </div>
-                {aiOpen ? (
+                {showAi && aiOpen ? (
                   <aside className="ai-panel" aria-label="AI assistant">
                     <div className="audit-dialog-head">
                       <h2>AI assistant</h2>
