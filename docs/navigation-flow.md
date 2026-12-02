@@ -154,7 +154,7 @@ The button opens upward. The first panel lists processes from `src/data/flow.ts`
 
 Inside a process, each step is a short text note. The current role can use 前往. Other roles' steps stay visible and have no 前往. A claim step opens `/tickets?type=claim`, and a swap step opens `/tickets?type=swap`. After 前往, the same button shows the step and its process, for example 要求補件 · 品質索賠折讓, until the address no longer matches that step.
 
-Navigation flow opens the module path in text and the R1–R9 access table from `MATRIX`. R5 view and approve still depend on that account's approval scope.
+Navigation flow opens the same diagrams as this page: sign-in into each module, the Service BOM states, and the Service Ticket states, followed by the R1–R9 access table from `MATRIX`. R5 view and approve still depend on that account's approval scope.
 
 ## Administration
 

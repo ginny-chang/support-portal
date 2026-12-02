@@ -2493,7 +2493,92 @@ table.data .align-right {
 
 .flow-guide-body {
   display: grid;
-  gap: 12px;
+  gap: 16px;
+}
+
+.nav-chart {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.nav-chart h3 {
+  margin: 0;
+  justify-self: start;
+  font-size: 14px;
+}
+
+.nav-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+a.nav-box:hover {
+  background: var(--color-selected);
+}
+
+.nav-down {
+  width: 2px;
+  height: 16px;
+  background: var(--color-primary);
+  position: relative;
+}
+
+.nav-down::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  bottom: -1px;
+  border-width: 7px 5px 0;
+  border-style: solid;
+  border-color: var(--color-primary) transparent transparent;
+}
+
+.nav-across {
+  width: 16px;
+  height: 2px;
+  background: var(--color-primary);
+  position: relative;
+}
+
+.nav-across::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border-width: 5px 0 5px 7px;
+  border-style: solid;
+  border-color: transparent transparent transparent var(--color-primary);
+}
+
+.nav-branches,
+.nav-row {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
 }
 
 .flow-roles {
@@ -2522,9 +2607,13 @@ table.data .align-right {
   font-size: 12px;
 }
 
-.flow-panel:has(.flow-guide),
 .flow-panel:has(.flow-steps) {
   width: min(720px, calc(100vw - 32px));
+}
+
+.flow-panel:has(.flow-guide) {
+  width: min(1100px, calc(100vw - 32px));
+  max-width: min(1100px, calc(100vw - 32px));
 }
 
 .ai-compose {

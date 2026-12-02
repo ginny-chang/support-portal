@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FLOW, findStep, processOpen, readFlowPointer, stepMatches, stepOpen, writeFlowPointer } from "../data/flow";
 import type { FlowProcess } from "../data/flow";
 import { ACCESS_MODULES, MATRIX, ROLES } from "../data/roles";
@@ -14,6 +14,11 @@ function accessText(role: RoleId): string {
   }).join(" · ");
 }
 
+function Box({ to, children }: { to?: string; children: string }) {
+  if (!to) return <span className="nav-box">{children}</span>;
+  return <Link className="nav-box" to={to}>{children}</Link>;
+}
+
 function Guide({ onBack }: { onBack: () => void }) {
   return (
     <div className="flow-guide">
@@ -22,8 +27,59 @@ function Guide({ onBack }: { onBack: () => void }) {
         <button type="button" className="flow-back" onClick={onBack}>返回</button>
       </div>
       <div className="flow-guide-body">
-        <p>登入後依角色進入第一個模組。側欄是 Service BOM、Service Tickets、Spare Part Management、Technical Documents、Firmware Library、Users、Roles。</p>
-        <p>Service Tickets 只有一個入口。列表用全部、Claim、Swap，寫在網址的 type。建立只有 Create Ticket，再選折讓或換件。列表一列進詳情。</p>
+        <div className="nav-chart" aria-label="Navigation flow">
+          <Box to="/sign-in">Sign in</Box>
+          <span className="nav-down" aria-hidden="true" />
+          <Box>依角色進入首頁</Box>
+          <span className="nav-down" aria-hidden="true" />
+          <div className="nav-branches">
+            <Box to="/bom">Service BOM</Box>
+            <Box to="/tickets">Service Tickets</Box>
+            <Box to="/tickets?type=claim">Quality Claim</Box>
+            <Box to="/tickets?type=swap">Spare part swap</Box>
+            <Box to="/parts">Spare Parts</Box>
+            <Box to="/docs">Documents</Box>
+            <Box to="/firmware">Firmware</Box>
+            <Box to="/admin/users">Users</Box>
+            <Box to="/not-authorized">Not authorized</Box>
+          </div>
+        </div>
+        <div className="nav-chart" aria-label="Service BOM">
+          <h3>Service BOM</h3>
+          <div className="nav-row">
+            <Box to="/bom/new">Draft</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/bom?status=in_review">In review</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/bom?status=released">Released</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/bom?status=superseded">Superseded</Box>
+          </div>
+          <p className="nav-note">In review 可退回 Draft。新版發行後，同一產品的舊 Released 變成 Superseded。</p>
+        </div>
+        <div className="nav-chart" aria-label="Service Tickets">
+          <h3>Service Tickets</h3>
+          <div className="nav-row">
+            <Box to="/tickets?status=draft">Draft</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/tickets?status=submitted">Submitted</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/tickets?status=in_review">In review</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/tickets?status=approved">Approved</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/tickets?status=in_fulfillment">In fulfillment</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/tickets?status=resolved">Resolved</Box>
+            <span className="nav-across" aria-hidden="true" />
+            <Box to="/tickets?status=closed">Closed</Box>
+          </div>
+          <div className="nav-row">
+            <Box to="/tickets?status=awaiting_information">Awaiting information</Box>
+            <Box to="/tickets?status=cancelled">Cancelled</Box>
+          </div>
+          <p className="nav-note">In review 可改為 Awaiting information，補件後再回到 In review。拒絕直接到 Resolved。核准後履行，再結案。Resolved 或 Closed 可重開到 In review。Draft 到 Awaiting information 都可取消。</p>
+        </div>
         <table className="flow-roles">
           <caption>Roles</caption>
           <thead>
