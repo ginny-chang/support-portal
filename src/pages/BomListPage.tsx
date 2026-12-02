@@ -17,7 +17,6 @@ import type { Column } from "../components/DataTable";
 import { DataTable } from "../components/DataTable";
 import { SearchField } from "../components/Fields";
 import { ProductFilter, RevisionFilter, SortHeader, StatusFilter } from "../components/HeaderFilters";
-import { KebabMenu } from "../components/KebabMenu";
 import { StatusTag } from "../components/StatusTag";
 
 export function BomListPage() {
@@ -224,7 +223,6 @@ export function BomListPage() {
         }}
         sort={{ id: query.sort, dir: query.dir }}
         onRowClick={(row) => openDetail(row.id)}
-        trailing={(row) => <KebabMenu label="View detail" onSelect={() => openDetail(row.id)} />}
       />
     </div>
   );
