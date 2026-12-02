@@ -4,6 +4,8 @@ Design prototype for the Giant After Sales Services portal. Desktop layout at 14
 
 Sign in by choosing a role. The shell then opens the first module that role can see. Service operations covers Service BOM and Service Tickets (Quality Claim and Spare part swap). Inventory and documents covers Spare Part Management, Technical Documents, and Firmware Library. AI assistant opens from the top bar. Unknown paths show Not found. A signed-in role without that module sees Not authorized.
 
+The screen-by-screen flow, status transitions, and R1–R9 permissions are in [docs/navigation-flow.md](docs/navigation-flow.md).
+
 ## Develop
 
 ```bash
