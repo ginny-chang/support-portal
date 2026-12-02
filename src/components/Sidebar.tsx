@@ -1,5 +1,5 @@
-import { ClipboardList, Cpu, FileText, Network, Package, Shield, ShieldAlert, Users } from "lucide-react";
-import { NavLink, useLocation } from "react-router-dom";
+import { ClipboardList, Cpu, FileText, Network, Package, Shield, Users } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import wordmark from "../assets/giant-wordmark.svg";
 import { canAccess } from "../data/access";
 import { useSession } from "../data/session";
@@ -7,9 +7,6 @@ import { RoleSwitch } from "./RoleSwitch";
 
 export function Sidebar() {
   const { role, user } = useSession();
-  const location = useLocation();
-  const type = new URLSearchParams(location.search).get("type");
-  const onTickets = location.pathname.startsWith("/tickets");
 
   return (
     <aside className="sidebar">
@@ -27,26 +24,10 @@ export function Sidebar() {
             </NavLink>
           ) : null}
           {canAccess(role, "tickets", user) ? (
-            <>
-              <NavLink to="/tickets" className={() => (onTickets && !type ? "nav-item is-active" : "nav-item")}>
-                <ClipboardList size={16} strokeWidth={1.75} aria-hidden="true" />
-                Service Tickets
-              </NavLink>
-              <div className="nav-sub">
-                {canAccess(role, "claim", user) ? (
-                  <NavLink to="/tickets?type=claim" className={() => (onTickets && type === "claim" ? "nav-item is-active" : "nav-item")}>
-                    <ShieldAlert size={16} strokeWidth={1.75} aria-hidden="true" />
-                    Quality Claim
-                  </NavLink>
-                ) : null}
-                {canAccess(role, "swap", user) ? (
-                  <NavLink to="/tickets?type=swap" className={() => (onTickets && type === "swap" ? "nav-item is-active" : "nav-item")}>
-                    <ClipboardList size={16} strokeWidth={1.75} aria-hidden="true" />
-                    Spare part swap
-                  </NavLink>
-                ) : null}
-              </div>
-            </>
+            <NavLink to="/tickets" className={({ isActive }) => (isActive ? "nav-item is-active" : "nav-item")}>
+              <ClipboardList size={16} strokeWidth={1.75} aria-hidden="true" />
+              Service Tickets
+            </NavLink>
           ) : null}
         </div>
         ) : null}

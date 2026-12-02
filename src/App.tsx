@@ -67,10 +67,10 @@ export default function App() {
                   <Route path="/tickets/new" element={<Guard moduleId="ticketCreate"><TicketCreatePage /></Guard>} />
                   <Route path="/tickets/:ticketId" element={<Guard moduleId="tickets"><TicketDetailPage /></Guard>} />
                   <Route path="/work-orders" element={<LegacyList type="swap" />} />
-                  <Route path="/work-orders/new" element={<Navigate to="/tickets/new?type=swap" replace />} />
+                  <Route path="/work-orders/new" element={<Navigate to="/tickets?type=swap&create=swap" replace />} />
                   <Route path="/work-orders/:workOrderId" element={<LegacyDetail kind="work" />} />
                   <Route path="/claims" element={<LegacyList type="claim" />} />
-                  <Route path="/claims/new" element={<Navigate to="/tickets/new?type=claim" replace />} />
+                  <Route path="/claims/new" element={<Navigate to="/tickets?type=claim&create=claim" replace />} />
                   <Route path="/claims/:claimId" element={<LegacyDetail kind="claim" />} />
                   <Route path="/parts" element={<Guard moduleId="parts"><PartListPage /></Guard>} />
                   <Route path="/parts/new" element={<Navigate to="/parts" replace />} />

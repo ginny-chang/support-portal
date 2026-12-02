@@ -18,6 +18,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  padding-bottom: 76px;
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -396,7 +397,36 @@
 }
 
 .page {
-  padding: 8px 28px 28px;
+  padding: 8px 28px 88px;
+}
+
+.ticket-tools {
+  margin-bottom: 12px;
+}
+
+.type-segment {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface-sunken);
+}
+
+.type-segment button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 600 14px/1 inherit;
+  cursor: pointer;
+}
+
+.type-segment button.is-selected {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 1px 2px rgba(22, 24, 29, 0.08);
 }
 
 .parts-dashboard {
@@ -2158,6 +2188,259 @@ table.data .align-right {
 
 .ai-cites span {
   font-size: 12px;
+}
+
+.flow-fab {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 220px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 14px/1.3 inherit;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(6, 3, 141, 0.28);
+  cursor: pointer;
+}
+
+.flow-fab small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.flow-panel {
+  position: fixed;
+  left: 16px;
+  bottom: 72px;
+  z-index: 30;
+  max-width: min(920px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgba(22, 24, 29, 0.12);
+}
+
+.shell.is-ai-open .flow-panel {
+  max-width: min(720px, calc(100vw - 360px));
+}
+
+.flow-menu {
+  width: 280px;
+  padding: 8px;
+}
+
+.flow-menu h2,
+.flow-chart-head h2,
+.flow-detail h2 {
+  margin: 8px;
+  font-size: 16px;
+}
+
+.flow-menu button,
+.flow-menu p {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: 600 14px/1.4 inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow-menu button:hover {
+  background: var(--color-selected);
+}
+
+.flow-menu p.is-locked {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  cursor: default;
+}
+
+.flow-menu small,
+.flow-who {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.flow-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.flow-back {
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font: 600 14px/1 inherit;
+  cursor: pointer;
+}
+
+.flow-chart-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+}
+
+.flow-lanes {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.flow-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.flow-chain-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flow-arrow {
+  width: 18px;
+  height: 2px;
+  background: var(--color-primary);
+  position: relative;
+}
+
+.flow-arrow::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border-width: 5px 0 5px 7px;
+  border-style: solid;
+  border-color: transparent transparent transparent var(--color-primary);
+}
+
+.flow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  max-width: 148px;
+  padding: 8px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 600 13px/1.3 inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow-step.is-locked {
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.flow-step.is-selected {
+  border-width: 2px;
+  background: var(--color-selected);
+}
+
+.flow-split {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  margin: 8px 0 8px 28px;
+  border: 1px solid var(--color-primary);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  transform: rotate(45deg);
+}
+
+.flow-split span {
+  width: 52px;
+  transform: rotate(-45deg);
+  text-align: center;
+}
+
+.flow-detail {
+  padding: 16px;
+  border-left: 1px solid var(--color-border);
+}
+
+.flow-detail p {
+  margin: 8px 0 16px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.chooser-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(22, 24, 29, 0.32);
+}
+
+.chooser {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  transform: translate(-50%, -50%);
+}
+
+.chooser h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.choice {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 600 14px/1.4 inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.choice.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-selected);
 }
 
 .ai-compose {

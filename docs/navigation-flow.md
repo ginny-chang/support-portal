@@ -50,15 +50,15 @@ The sidebar shows a group only when the current role can access at least one ite
 | --- | --- | --- | --- |
 | Service operations | Service BOM | `/bom` | R2 view, R3 view/create/edit, R5 view/approve if scope includes `bom-revision`, R9 |
 | Service operations | Service Tickets | `/tickets` | Anyone who can view Quality Claim or Spare part swap |
-| Service operations | Quality Claim | `/tickets?type=claim` | R1, R2, R4, R6, R5 with `ticket-credit`, R9 |
-| Service operations | Spare part swap | `/tickets?type=swap` | R1, R2, R7, R5 with `ticket-swap`, R9 |
 | Inventory and documents | Spare Part Management | `/parts` | R7 view, R9 view |
 | Inventory and documents | Technical Documents | `/docs` | R8, R9 |
 | Inventory and documents | Firmware Library | `/firmware` | R8, R9 |
 | Administration | Users | `/admin/users` | R9 |
 | Administration | Roles | `/admin/roles` | R9 |
 
-Old addresses redirect and do not render their own screens: `/work-orders` to `/tickets?type=swap`, `/work-orders/new` to `/tickets/new?type=swap`, `/work-orders/:id` to `/tickets/:id`, and the same pattern for `/claims`. `/parts/new` redirects to `/parts`.
+The sidebar has one Service Tickets item. Quality Claim and Spare part swap are not separate items. On the list, 全部 / Claim / Swap writes `type` in the URL. 全部 omits `type`. R4 and R6 only see Claim, and R7 only sees Swap; opening the other type, or the list with no type, is replaced with the type they can view.
+
+Old addresses redirect and do not render their own screens. `/work-orders` goes to `/tickets?type=swap`, `/claims` to `/tickets?type=claim`, and `/:id` to `/tickets/:id`. `/claims/new` and `/work-orders/new` open the list with Create Ticket already on that type. `/parts/new` redirects to `/parts`.
 
 ## Service BOM
 
@@ -90,7 +90,7 @@ The list keeps search, product, revision, status, and effective-date filters in 
 
 One list, two types. `/tickets` shows both types the role may view. `?type=claim` is Quality Claim. `?type=swap` is Spare part swap. A role that opens the other type gets Not authorized. R1 only sees rows whose `createdBy` is their user id, on the list, the detail, and in the assistant.
 
-Create is `/tickets/new?type=claim` or `?type=swap`, for a role with create on that type: R1 and R9 for both, and nobody else. The list shows New Ticket with Claim and New Ticket with Swap according to the type filter and that permission. Save draft opens `/tickets/:id`.
+Create is one Create Ticket button, shown only when the role can create a claim or a swap: R1 and R9. The button asks Quality Claim or Spare part swap, then opens `/tickets/new?type=claim` or `type=swap`. Save draft opens `/tickets/:id`.
 
 Quality Claim create chooses Product or Assembly, plus Warranty, Quality, or Damage. Spare part swap create requires a released Service BOM. That choice fills Product or Assembly. Lines are parts on that BOM that are not obsolete. Duplicate part ids are rejected. Quantity must be a positive number. Serial number, dealer, and the failure description are required.
 
@@ -145,6 +145,14 @@ Spare Part Management is a list at `/parts` and a detail at `/parts/:partId`. Th
 Technical Documents is `/docs` and `/docs/:docId`. The list searches product, title, or type. The detail has Publish and Withdraw for a role with publish (R8, R9). The toggle updates the status tag on that page only.
 
 Firmware Library is `/firmware` and `/firmware/:versionId`. Seed status is Released or Draft. The list and detail hide a Draft from a role that cannot edit firmware. R8 and R9 can edit, so they see drafts. Publish and Withdraw on the detail flip the local status between Draft and Released. The package link is shown when the status on screen is Released.
+
+## Flow button
+
+A floating button stays at the bottom-left of the viewport, above the page, and is not a sidebar item. The list keeps extra bottom padding so the button does not cover the table. It sits clear of the AI button in the top bar and of the assistant panel on the right.
+
+The button opens upward. The first panel lists processes from `src/data/flow.ts`: 建立並發行 Service BOM, 品質索賠折讓, 備品更換, 查閱零件庫存, 發布技術文件, 發布韌體, and 管理使用者. A process with no step for the current role is visible and cannot be opened.
+
+Inside a process, the steps are a flowchart. The current role's steps are solid. 前往 opens that step's screen: a claim step uses `/tickets?type=claim` plus the status that step works on, and a swap step uses `/tickets?type=swap`. Other roles' steps are dashed, can be read, and have no 前往. After 前往, the same button shows the step and its process, for example 要求補件 · 品質索賠折讓, until the address no longer matches that step.
 
 ## Administration
 

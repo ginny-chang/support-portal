@@ -20,6 +20,7 @@ import { useParts } from "../data/partCatalog";
 import { useSession } from "../data/session";
 import { answerTicket, interpretTicket, ticketGuides } from "../data/ticketAi";
 import { useTickets } from "../data/ticketCatalog";
+import { FlowFab } from "./FlowFab";
 import { Sidebar } from "./Sidebar";
 import { TicketAnswer } from "./TicketAnswer";
 
@@ -362,6 +363,7 @@ export function AppShell() {
                 <div className="content">
                   <Outlet />
                 </div>
+                <FlowFab />
                 {showAi && aiOpen ? (
                   <aside className="ai-panel" aria-label="AI assistant">
                     <div className="audit-dialog-head">
