@@ -1,93 +1,88 @@
-import { Archive, Check, Cpu, CreditCard, FileText, MessageSquare, Package, Plus, Send, UserRoundPlus, Users, X } from "lucide-react";
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FLOW, findStep, processOpen, readFlowPointer, stepMatches, stepOpen, writeFlowPointer } from "../data/flow";
-import type { FlowIcon, FlowProcess, FlowStep } from "../data/flow";
+import type { FlowProcess } from "../data/flow";
+import { ACCESS_MODULES, MATRIX, ROLES } from "../data/roles";
+import type { RoleId } from "../data/roles";
 import { useSession } from "../data/session";
 import { Button } from "./Button";
 
-const ICONS: Record<FlowIcon, ReactNode> = {
-  plus: <Plus size={16} aria-hidden="true" />,
-  send: <Send size={16} aria-hidden="true" />,
-  users: <UserRoundPlus size={16} aria-hidden="true" />,
-  message: <MessageSquare size={16} aria-hidden="true" />,
-  check: <Check size={16} aria-hidden="true" />,
-  x: <X size={16} aria-hidden="true" />,
-  card: <CreditCard size={16} aria-hidden="true" />,
-  archive: <Archive size={16} aria-hidden="true" />,
-  list: <FileText size={16} aria-hidden="true" />,
-  package: <Package size={16} aria-hidden="true" />,
-  file: <FileText size={16} aria-hidden="true" />,
-  cpu: <Cpu size={16} aria-hidden="true" />,
-  admin: <Users size={16} aria-hidden="true" />,
-};
-
-function StepButton({ step, open, selected, onSelect }: { step: FlowStep; open: boolean; selected: boolean; onSelect: (step: FlowStep) => void }) {
-  const className = ["flow-step", open ? "" : "is-locked", selected ? "is-selected" : "", step.decision ? "is-decision" : ""].filter(Boolean).join(" ");
-  return (
-    <button type="button" className={className} aria-pressed={selected} onClick={() => onSelect(step)}>
-      {ICONS[step.icon]}
-      <span>
-        {step.label}
-        {step.decision ? null : <span className="flow-who">{open ? "可前往" : "其他角色"}</span>}
-      </span>
-    </button>
-  );
+function accessText(role: RoleId): string {
+  return ACCESS_MODULES.flatMap((module) => {
+    const actions = MATRIX[role][module.id];
+    return actions.length ? [`${module.label}: ${actions.join(", ")}`] : [];
+  }).join(" · ");
 }
 
-function Chain({ steps, selectedId, role, user, onSelect }: { steps: FlowStep[]; selectedId: string; role: ReturnType<typeof useSession>["role"]; user: ReturnType<typeof useSession>["user"]; onSelect: (step: FlowStep) => void }) {
+function Guide({ onBack }: { onBack: () => void }) {
   return (
-    <div className="flow-chain">
-      {steps.map((step, index) => (
-        <span key={step.id} className="flow-chain-item">
-          {index > 0 ? <span className="flow-arrow" aria-hidden="true" /> : null}
-          {step.decision ? <span className="flow-diamond"><span>審查結果</span></span> : <StepButton step={step} open={stepOpen(step, role, user)} selected={step.id === selectedId} onSelect={onSelect} />}
-        </span>
-      ))}
+    <div className="flow-guide">
+      <div className="flow-chart-head">
+        <h2>Navigation flow</h2>
+        <button type="button" className="flow-back" onClick={onBack}>返回</button>
+      </div>
+      <div className="flow-guide-body">
+        <p>登入後依角色進入第一個模組。側欄是 Service BOM、Service Tickets、Spare Part Management、Technical Documents、Firmware Library、Users、Roles。</p>
+        <p>Service Tickets 只有一個入口。列表用全部、Claim、Swap，寫在網址的 type。建立只有 Create Ticket，再選折讓或換件。列表一列進詳情。</p>
+        <table className="flow-roles">
+          <caption>Roles</caption>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Name</th>
+              <th>Access</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROLES.map((role) => (
+              <tr key={role.id}>
+                <th scope="row">{role.id}</th>
+                <td>{role.name}</td>
+                <td>{accessText(role.id) || "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>R5 的 View 與 Approve 還要落在該帳號的核准範圍與額度內。</p>
+      </div>
     </div>
   );
 }
 
-function Chart({ process, selected, onSelect, onBack }: { process: FlowProcess; selected: FlowStep; onSelect: (step: FlowStep) => void; onBack: () => void }) {
+function Steps({ process, onBack, onGuide }: { process: FlowProcess; onBack: () => void; onGuide: () => void }) {
   const navigate = useNavigate();
   const { role, user } = useSession();
-  const open = stepOpen(selected, role, user);
-  const lanes = {
-    main: process.steps.filter((step) => step.lane === "main"),
-    up: process.steps.filter((step) => step.lane === "up"),
-    mid: process.steps.filter((step) => step.lane === "mid"),
-    down: process.steps.filter((step) => step.lane === "down"),
-  };
   return (
-    <div className="flow-chart">
+    <div className="flow-steps">
       <div className="flow-chart-head">
         <h2>{process.label}</h2>
-        <button type="button" className="flow-back" onClick={onBack}>其他流程</button>
+        <span className="flow-head-actions">
+          <button type="button" className="flow-back" onClick={onGuide}>Navigation flow</button>
+          <button type="button" className="flow-back" onClick={onBack}>其他流程</button>
+        </span>
       </div>
-      <div className="flow-chart-body">
-        <div className="flow-lanes">
-          <Chain steps={lanes.main} selectedId={selected.id} role={role} user={user} onSelect={onSelect} />
-          {lanes.up.length || lanes.down.length ? <div className="flow-split"><span>審查結果</span></div> : null}
-          {lanes.up.length ? <Chain steps={lanes.up} selectedId={selected.id} role={role} user={user} onSelect={onSelect} /> : null}
-          {lanes.mid.length ? <Chain steps={lanes.mid} selectedId={selected.id} role={role} user={user} onSelect={onSelect} /> : null}
-          {lanes.down.length ? <Chain steps={lanes.down} selectedId={selected.id} role={role} user={user} onSelect={onSelect} /> : null}
-        </div>
-        <aside className="flow-detail">
-          <h2>{selected.label}</h2>
-          <p>{selected.text}</p>
-          {open ? (
-            <Button
-              onClick={() => {
-                writeFlowPointer(`${process.id}:${selected.id}`);
-                navigate(selected.href);
-              }}
-            >
-              前往
-            </Button>
-          ) : null}
-        </aside>
-      </div>
+      <ol>
+        {process.steps.map((step) => {
+          const open = stepOpen(step, role, user);
+          return (
+            <li key={step.id} className={open ? undefined : "is-locked"}>
+              <strong>{step.label}</strong>
+              <span>{open ? "可前往" : "其他角色"}</span>
+              <p>{step.text}</p>
+              {open ? (
+                <Button
+                  onClick={() => {
+                    writeFlowPointer(`${process.id}:${step.id}`);
+                    navigate(step.href);
+                  }}
+                >
+                  前往
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -96,8 +91,7 @@ export function FlowFab() {
   const location = useLocation();
   const { role, user } = useSession();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"menu" | string>("menu");
-  const [stepId, setStepId] = useState<string | null>(null);
+  const [mode, setMode] = useState<"menu" | "guide" | string>("menu");
   const [pointer, setPointer] = useState<string | null>(null);
 
   useEffect(() => {
@@ -121,33 +115,35 @@ export function FlowFab() {
   }, [location.pathname, location.search]);
 
   const active = pointer ? findStep(pointer.split(":")[0], pointer.split(":")[1]) : null;
-  const process = mode === "menu" ? null : FLOW.find((item) => item.id === mode);
-  const selected = process?.steps.find((step) => step.id === stepId) ?? process?.steps.find((step) => stepOpen(step, role, user)) ?? process?.steps[0];
+  const process = mode === "menu" || mode === "guide" ? null : FLOW.find((item) => item.id === mode);
 
   return (
     <>
-      {open && !process ? (
+      {open && mode === "menu" ? (
         <div className="flow-panel flow-menu" role="dialog" aria-label="流程">
           <h2>流程</h2>
           {FLOW.map((item) =>
             processOpen(item, role, user) ? (
-              <button key={item.id} type="button" onClick={() => { setMode(item.id); setStepId(null); }}>
+              <button key={item.id} type="button" onClick={() => setMode(item.id)}>
                 {item.label}
               </button>
             ) : (
               <p key={item.id} className="is-locked">{item.label}<small>此角色沒有可執行步驟</small></p>
             ),
           )}
+          <div className="flow-guide-link">
+            <Button variant="secondary" onClick={() => setMode("guide")}>Navigation flow</Button>
+          </div>
         </div>
       ) : null}
-      {open && process && selected ? (
+      {open && mode === "guide" ? (
+        <div className="flow-panel" role="dialog" aria-label="Navigation flow">
+          <Guide onBack={() => setMode("menu")} />
+        </div>
+      ) : null}
+      {open && process ? (
         <div className="flow-panel" role="dialog" aria-label={process.label}>
-          <Chart
-            process={process}
-            selected={selected}
-            onSelect={(step) => setStepId(step.id)}
-            onBack={() => { setMode("menu"); setStepId(null); }}
-          />
+          <Steps process={process} onBack={() => setMode("menu")} onGuide={() => setMode("guide")} />
         </div>
       ) : null}
       <button
@@ -156,10 +152,7 @@ export function FlowFab() {
         aria-expanded={open}
         onClick={() => {
           setOpen((value) => !value);
-          if (!open && active) {
-            setMode(active.process.id);
-            setStepId(active.step.id);
-          }
+          if (!open && active) setMode(active.process.id);
         }}
       >
         {active ? (

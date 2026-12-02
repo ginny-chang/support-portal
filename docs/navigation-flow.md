@@ -152,7 +152,9 @@ A floating button stays at the bottom-left of the viewport, above the page, and 
 
 The button opens upward. The first panel lists processes from `src/data/flow.ts`: 建立並發行 Service BOM, 品質索賠折讓, 備品更換, 查閱零件庫存, 發布技術文件, 發布韌體, and 管理使用者. A process with no step for the current role is visible and cannot be opened.
 
-Inside a process, the steps are a flowchart. The current role's steps are solid. 前往 opens that step's screen: a claim step uses `/tickets?type=claim` plus the status that step works on, and a swap step uses `/tickets?type=swap`. Other roles' steps are dashed, can be read, and have no 前往. After 前往, the same button shows the step and its process, for example 要求補件 · 品質索賠折讓, until the address no longer matches that step.
+Inside a process, each step is a short text note. The current role can use 前往. Other roles' steps stay visible and have no 前往. A claim step opens `/tickets?type=claim`, and a swap step opens `/tickets?type=swap`. After 前往, the same button shows the step and its process, for example 要求補件 · 品質索賠折讓, until the address no longer matches that step.
+
+Navigation flow opens the module path in text and the R1–R9 access table from `MATRIX`. R5 view and approve still depend on that account's approval scope.
 
 ## Administration
 
