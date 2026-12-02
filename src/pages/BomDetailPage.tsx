@@ -120,7 +120,7 @@ export function BomDetailPage() {
 
   function submitRelease(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!effectiveDate || !change.trim() || releaseBlock(name, bom.audit)) return;
+    if (!effectiveDate || !change.trim() || (role !== "R9" && releaseBlock(name, bom.audit))) return;
     releaseBom(bom.id, { approver: name, effectiveDate, change });
     setPanel(null);
   }
@@ -149,7 +149,7 @@ export function BomDetailPage() {
           <Button onClick={() => setPanel("review")}>Submit for review</Button>
         ) : null}
         {bom.status === "in_review" && can(role, "bom", "approve", user) ? (
-          <Button disabled={Boolean(releaseBlock(name, bom.audit))} onClick={() => setPanel("release")}>
+          <Button disabled={role !== "R9" && Boolean(releaseBlock(name, bom.audit))} onClick={() => setPanel("release")}>
             Release
           </Button>
         ) : null}
@@ -159,7 +159,7 @@ export function BomDetailPage() {
           </Button>
         ) : null}
       </TopbarSlot>
-      {bom.status === "in_review" && releaseBlock(name, bom.audit) ? <p className="action-note">{releaseBlock(name, bom.audit)}</p> : null}
+      {bom.status === "in_review" && role !== "R9" && releaseBlock(name, bom.audit) ? <p className="action-note">{releaseBlock(name, bom.audit)}</p> : null}
       {panel === "return" ? (
         <form className="action-panel" onSubmit={submitReturn}>
           <label className="field field-wide">

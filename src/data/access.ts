@@ -67,7 +67,7 @@ const OWN_DRAFT = ["draft"];
 const BEFORE_APPROVAL = ["draft", "submitted", "in_review", "awaiting_information"];
 
 export function ticketBlock(user: PortalUser | null, role: RoleId | null, ticket: TicketGateInput, action: string): string {
-  if (!user || !role) return "";
+  if (!user || !role || role === "R9") return "";
   if ((action === "approve" || action === "reject" || action === "change_qty") && ticket.createdBy === user.id) {
     return "You created this ticket.";
   }
@@ -84,6 +84,7 @@ export function ticketBlock(user: PortalUser | null, role: RoleId | null, ticket
 
 export function ticketVisible(user: PortalUser | null, role: RoleId | null, ticket: TicketGateInput, action: string): boolean {
   if (!user || !role) return false;
+  if (role === "R9") return true;
   const module = ticket.type === "claim" ? "claim" : "swap";
   if (action === "submit") return can(role, module, "create", user) && OWN_DRAFT.includes(ticket.status) && ticket.createdBy === user.id;
   if (action === "cancel" && role === "R1") return can(role, module, "edit", user) && ticket.status === "draft" && ticket.createdBy === user.id;
