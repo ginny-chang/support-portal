@@ -2137,6 +2137,29 @@ table.data .align-right {
   font-weight: var(--font-semibold);
 }
 
+.ai-cites {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-cites li {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ai-cites span,
+.ai-panel p {
+  overflow-wrap: anywhere;
+}
+
+.ai-cites span {
+  font-size: 12px;
+}
+
 .ai-compose {
   display: flex;
   gap: 8px;
@@ -2166,6 +2189,29 @@ table.data .align-right {
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 16px;
+}
+
+.stage-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.stage-list div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.stage-list dt {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.stage-list dd {
+  margin: 0;
+  font-size: 14px;
 }
 
 .bom-toolbar {

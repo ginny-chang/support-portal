@@ -82,6 +82,17 @@ export function ticketBlock(user: PortalUser | null, role: RoleId | null, ticket
   return "";
 }
 
+export function ticketReadable(user: PortalUser | null, role: RoleId | null, ticket: Pick<TicketGateInput, "type" | "createdBy">): boolean {
+  if (!user || !role) return false;
+  if (!canAccess(role, ticket.type === "claim" ? "claim" : "swap", user)) return false;
+  if (role === "R1" && ticket.createdBy !== user.id) return false;
+  return true;
+}
+
+export function seesInternalNotes(role: RoleId | null): boolean {
+  return Boolean(role) && role !== "R1";
+}
+
 export function ticketVisible(user: PortalUser | null, role: RoleId | null, ticket: TicketGateInput, action: string): boolean {
   if (!user || !role) return false;
   if (role === "R9") return true;

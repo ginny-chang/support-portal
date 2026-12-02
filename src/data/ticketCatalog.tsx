@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { boms } from "./bom";
+import type { ClaimType } from "./claims";
 import { claims } from "./claims";
 import { workOrders } from "./workOrders";
 import type { TicketDecision, WorkOrderStatus } from "./workOrders";
@@ -12,9 +13,23 @@ export interface TicketLine {
   description: string;
   quantity: number;
   unit: string;
+  approvedQuantity: number | null;
+  approvedAmount: number | null;
   decision: TicketDecision | null;
   decisionQuantity: number | null;
   decisionReason: string;
+}
+
+export interface TicketAttachment {
+  name: string;
+  at: string;
+  addedBy: string;
+}
+
+export interface TicketAssignment {
+  at: string;
+  actor: string;
+  assignee: string;
 }
 
 export interface TicketEvent {
@@ -44,6 +59,7 @@ export interface TicketRecord {
   serialNumber: string;
   bomId: string;
   bomRevision: string;
+  claimType: ClaimType | "";
   updatedAt: string;
   lines: TicketLine[];
   relatedIds: string[];
@@ -51,6 +67,8 @@ export interface TicketRecord {
   statusHistory: TicketEvent[];
   internalNotes: TicketNote[];
   applicantMessages: TicketNote[];
+  attachments: TicketAttachment[];
+  assignments: TicketAssignment[];
   shipment: string;
   availability: string;
   investigation: string;
@@ -79,6 +97,8 @@ interface TicketCatalogValue {
     serialNumber: string;
     bomId: string;
     partId: string;
+    claimType: ClaimType | "";
+    lines: { partId: string; description: string; quantity: number; unit: string }[];
     owner: string;
     createdBy: string;
   }) => string;
@@ -89,8 +109,18 @@ function revisionOf(bomId: string): string {
   return boms.find((record) => record.id === bomId)?.revision ?? "A";
 }
 
-function lineFrom(partId: string, description: string, quantity: number, unit: string, decision: TicketDecision | null, decisionQuantity: number | null, decisionReason: string): TicketLine {
-  return { partId, description, quantity, unit, decision, decisionQuantity, decisionReason };
+function lineFrom(
+  partId: string,
+  description: string,
+  quantity: number,
+  unit: string,
+  decision: TicketDecision | null,
+  decisionQuantity: number | null,
+  decisionReason: string,
+  approvedQuantity: number | null = null,
+  approvedAmount: number | null = null,
+): TicketLine {
+  return { partId, description, quantity, unit, approvedQuantity, approvedAmount, decision, decisionQuantity, decisionReason };
 }
 
 function fromWorkOrders(): TicketRecord[] {
@@ -108,14 +138,17 @@ function fromWorkOrders(): TicketRecord[] {
     bomId: record.bomId,
     bomRevision: revisionOf(record.bomId),
     updatedAt: record.updatedAt,
+    claimType: "",
     lines: record.lines.map((line) =>
-      lineFrom(line.partId, line.description, line.quantity, line.unit, line.decision, line.decisionQuantity, line.decisionReason),
+      lineFrom(line.partId, line.description, line.quantity, line.unit, line.decision, line.decisionQuantity, line.decisionReason, line.approvedQuantity, line.approvedAmount),
     ),
     relatedIds: record.relatedIds,
     fulfillment: record.fulfillment,
     statusHistory: record.statusHistory,
     internalNotes: record.internalNotes,
     applicantMessages: record.applicantMessages,
+    attachments: record.attachments,
+    assignments: record.assignments,
     shipment: record.fulfillment.some((item) => item.evidence === "Replacement delivered") ? "Delivered" : "",
     availability: "On hand is visible in Spare Part Management. This view does not reserve stock.",
     investigation: "",
@@ -140,13 +173,28 @@ function fromClaims(): TicketRecord[] {
     serialNumber: "",
     bomId: "",
     bomRevision: "",
+    claimType: record.claimType,
     updatedAt: record.updatedAt,
-    lines: record.decisions.map((item) => lineFrom("", item.description, item.quantity, "", item.decision, item.quantity, item.reason)),
+    lines: record.decisions.map((item) =>
+      lineFrom(
+        "",
+        item.description,
+        item.quantity,
+        "",
+        item.decision,
+        item.quantity,
+        item.reason,
+        item.decision === "rejected" ? 0 : item.quantity,
+        null,
+      ),
+    ),
     relatedIds: [],
     fulfillment: record.fulfillment,
-    statusHistory: [{ at: record.updatedAt, actor: record.owner, status: record.status, change: "Saved draft" }],
+    statusHistory: CLAIM_HISTORY[record.id] ?? [{ at: record.updatedAt, actor: record.owner, status: record.status, change: "Saved draft" }],
     internalNotes: [],
     applicantMessages: [],
+    attachments: [],
+    assignments: [],
     shipment: "",
     availability: "",
     investigation: record.description,
@@ -172,7 +220,31 @@ function applicantUser(name: string): string {
   return "u-elena";
 }
 
-const seed = [...fromWorkOrders(), ...fromClaims()];
+const CLAIM_HISTORY: Record<string, TicketEvent[]> = {
+  "QC-SB-26018": [
+    { at: "2026-11-18T09:40", actor: "Roger Lo", status: "draft", change: "Saved draft" },
+    { at: "2026-11-18T10:40", actor: "Roger Lo", status: "submitted", change: "Submitted" },
+    { at: "2026-11-18T11:20", actor: "Roger Lo", status: "in_review", change: "Assigned for review" },
+  ],
+  "QC-SB-26014": [{ at: "2026-11-12T09:40", actor: "Chris Yeh", status: "draft", change: "Saved draft" }],
+  "QC-SB-26009": [
+    { at: "2026-10-02T09:12", actor: "Nina Kuo", status: "draft", change: "Saved draft" },
+    { at: "2026-10-02T11:00", actor: "Nina Kuo", status: "submitted", change: "Submitted" },
+    { at: "2026-10-02T14:10", actor: "Iris Chang", status: "in_review", change: "Assigned for review" },
+    { at: "2026-10-02T16:05", actor: "Iris Chang", status: "resolved", change: "Rejected", reason: "Impact damage is outside the quality claim." },
+  ],
+  "QC-SB-26006": [
+    { at: "2026-09-18T09:00", actor: "Elena Wu", status: "draft", change: "Saved draft" },
+    { at: "2026-09-18T09:30", actor: "Elena Wu", status: "submitted", change: "Submitted" },
+    { at: "2026-09-18T10:00", actor: "Mars Lin", status: "in_review", change: "Assigned for review" },
+    { at: "2026-09-19T15:00", actor: "Brian Wu", status: "approved", change: "Approved" },
+    { at: "2026-09-20T11:00", actor: "Brian Wu", status: "resolved", change: "Credit posted" },
+    { at: "2026-09-20T11:15", actor: "Mars Lin", status: "closed", change: "Closed" },
+  ],
+};
+
+export const ticketSeed = [...fromWorkOrders(), ...fromClaims()];
+const seed = ticketSeed;
 
 const TicketContext = createContext<TicketCatalogValue>({
   records: seed,
@@ -226,13 +298,16 @@ export function TicketCatalogProvider({ children }: { children: ReactNode }) {
           serialNumber: input.serialNumber.trim(),
           bomId: input.bomId,
           bomRevision: revisionOf(input.bomId),
+          claimType: input.claimType,
           updatedAt: at,
-          lines: input.partId ? [lineFrom(input.partId, input.partId, 1, "ea", null, null, "")] : [],
+          lines: input.lines.map((line) => lineFrom(line.partId, line.description, line.quantity, line.unit, null, null, "", null, null)),
           relatedIds: [],
           fulfillment: [],
           statusHistory: [{ at, actor: input.owner, status: "draft", change: "Saved draft" }],
           internalNotes: [],
           applicantMessages: [],
+          attachments: [],
+          assignments: [],
           shipment: "",
           availability: "On hand is visible in Spare Part Management. This view does not reserve stock.",
           investigation: input.request.trim(),
@@ -266,7 +341,13 @@ export function TicketCatalogProvider({ children }: { children: ReactNode }) {
                 ...record,
                 status: "approved" as const,
                 updatedAt: at,
-                lines: record.lines.map((line) => ({ ...line, decision: "approved" as const, decisionQuantity: line.quantity, decisionReason: input.reason?.trim() || "Approved" })),
+                lines: record.lines.map((line) => ({
+                  ...line,
+                  decision: "approved" as const,
+                  decisionQuantity: line.quantity,
+                  approvedQuantity: line.quantity,
+                  decisionReason: input.reason?.trim() || "Approved",
+                })),
                 statusHistory: history("approved", "Approved", input.reason?.trim()),
               };
             }
@@ -276,7 +357,7 @@ export function TicketCatalogProvider({ children }: { children: ReactNode }) {
                 ...record,
                 status: "resolved" as const,
                 updatedAt: at,
-                lines: record.lines.map((line) => ({ ...line, decision: "rejected" as const, decisionQuantity: 0, decisionReason: reason })),
+                lines: record.lines.map((line) => ({ ...line, decision: "rejected" as const, decisionQuantity: 0, approvedQuantity: 0, decisionReason: reason })),
                 statusHistory: history("resolved", "Rejected", reason),
               };
             }
@@ -312,7 +393,9 @@ export function TicketCatalogProvider({ children }: { children: ReactNode }) {
                 ...record,
                 updatedAt: at,
                 lines: record.lines.map((line, index) =>
-                  index === 0 ? { ...line, decisionQuantity: input.quantity ?? line.decisionQuantity, quantity: input.quantity ?? line.quantity } : line,
+                  index === 0
+                    ? { ...line, approvedQuantity: input.quantity ?? line.approvedQuantity, decisionQuantity: input.quantity ?? line.decisionQuantity }
+                    : line,
                 ),
                 statusHistory: history(record.status, "Changed approved quantity or amount", reason),
               };

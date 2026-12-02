@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node scripts/check-ticket-ai.mjs",
     "preview": "vite preview",
     "storybook": "storybook dev -p 43124 --no-open",
     "build-storybook": "storybook build"

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { FileText } from "lucide-react";
 import { AskThis } from "../components/AskThis";
 import { TopbarSlot } from "../components/AppShell";
 import { Button } from "../components/Button";
@@ -8,10 +9,11 @@ import { Tabs } from "../components/Tabs";
 import { StatusTag } from "../components/StatusTag";
 import { formatDateTime } from "../data/format";
 import { decisionLabel, decisionTone, workOrderStatusLabel, workOrderStatusTone } from "../data/labels";
-import { canAccess, ticketBlock, ticketVisible } from "../data/access";
+import { canAccess, seesInternalNotes, ticketBlock, ticketVisible } from "../data/access";
 import { useSession } from "../data/session";
 import { NotAuthorizedPage } from "./SystemPages";
 import { possibleDuplicateIds, useTickets } from "../data/ticketCatalog";
+import type { TicketNote, TicketRecord } from "../data/ticketCatalog";
 import { useParts } from "../data/partCatalog";
 
 const SWAP_TABS = [
@@ -27,6 +29,62 @@ const CLAIM_TABS = [
   { id: "return", label: "Return" },
 ];
 
+function assigneeOf(record: TicketRecord): string {
+  const latest = [...record.assignments].sort((left, right) => right.at.localeCompare(left.at))[0];
+  return latest?.assignee || record.owner;
+}
+
+function stageValue(record: TicketRecord, stage: "requested" | "approved" | "posted" | "shipped" | "delivered" | "returned"): string {
+  if (stage === "requested") {
+    if (record.lines.length === 0) return "—";
+    return record.lines.map((line) => `${line.quantity || "—"} ${line.unit} ${line.partId || line.description}`.trim()).join("; ");
+  }
+  if (stage === "approved") {
+    const rows = record.lines.filter((line) => line.approvedQuantity != null || line.approvedAmount != null);
+    if (rows.length === 0) return "—";
+    return rows
+      .map((line) => {
+        const qty = line.approvedQuantity == null ? "" : `${line.approvedQuantity} ${line.unit}`.trim();
+        const amount = line.approvedAmount == null ? "" : `TWD ${line.approvedAmount.toLocaleString("en-US")}`;
+        return [line.partId || line.description, qty, amount].filter(Boolean).join(" ");
+      })
+      .join("; ");
+  }
+  if (stage === "posted") {
+    const posted = record.fulfillment.find((item) => item.evidence === "Credit posted");
+    return posted ? `${posted.actor}, ${formatDateTime(posted.at)}` : "—";
+  }
+  if (stage === "shipped") {
+    const shipped = [...record.statusHistory].reverse().find((item) => item.change === "Fulfill replacement");
+    return shipped ? `${shipped.actor}, ${formatDateTime(shipped.at)}` : "—";
+  }
+  if (stage === "delivered") {
+    const delivered = record.fulfillment.find((item) => item.evidence === "Replacement delivered");
+    return delivered ? `${delivered.actor}, ${formatDateTime(delivered.at)}` : "—";
+  }
+  return "—";
+}
+
+function MessageList({ notes }: { notes: TicketNote[] }) {
+  const rows = [...notes].sort((left, right) => left.at.localeCompare(right.at));
+  if (rows.length === 0) return <p className="record-empty">None</p>;
+  return (
+    <ol className="chat-list">
+      {rows.map((note) => (
+        <li key={`${note.at}-${note.author}`} className="chat-row">
+          <div>
+            <div className="message-meta">
+              <strong>{note.author}</strong>
+              <time dateTime={note.at}>{formatDateTime(note.at)}</time>
+            </div>
+            <p className="chat-bubble">{note.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function TicketDetailPage() {
   const { ticketId = "" } = useParams();
   const { role, user, name } = useSession();
@@ -39,6 +97,7 @@ export function TicketDetailPage() {
   const [assignee, setAssignee] = useState("Mars Lin");
   const [quantity, setQuantity] = useState("1");
   const [error, setError] = useState("");
+  const [noteTab, setNoteTab] = useState("internal");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -99,18 +158,31 @@ export function TicketDetailPage() {
   return (
     <div className="page">
       <TopbarSlot>
-        <AskThis id={record.id} />
+        <AskThis id={record.id} prompt={`ticket:gap:${record.id}`} question="這張還缺什麼？" />
       </TopbarSlot>
       <div className="detail">
         <div className="detail-title">
           <h1>{record.product || record.assembly || record.id}</h1>
           <StatusTag tone={workOrderStatusTone(record.status)}>{workOrderStatusLabel(record.status)}</StatusTag>
         </div>
-        <p className="detail-assembly">{record.type === "claim" ? "Quality Claim" : "Spare part swap"}</p>
+        <p className="detail-assembly">
+          {record.type === "claim" ? `Quality Claim${record.claimType ? ` · ${record.claimType}` : ""}` : "Spare part swap"}
+          {record.product && record.assembly ? ` · ${record.assembly}` : ""}
+        </p>
         <dl className="meta-grid">
           <div>
             <dt>Ticket ID</dt>
             <dd>{record.id}</dd>
+          </div>
+          {record.type === "claim" ? (
+            <div>
+              <dt>Type</dt>
+              <dd>{record.claimType || "—"}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Product or Assembly</dt>
+            <dd>{record.product || record.assembly || "—"}</dd>
           </div>
           <div>
             <dt>Dealer</dt>
@@ -123,6 +195,10 @@ export function TicketDetailPage() {
           <div>
             <dt>Owner</dt>
             <dd>{record.owner}</dd>
+          </div>
+          <div>
+            <dt>Assignee</dt>
+            <dd>{assigneeOf(record)}</dd>
           </div>
           <div>
             <dt>Serial number</dt>
@@ -157,6 +233,98 @@ export function TicketDetailPage() {
             {item.label}: {item.reason}
           </p>
         ))}
+        <h2 className="section-title">Lines</h2>
+        <div className="table-wrap">
+          <table className="data" aria-label="Lines">
+            <thead>
+              <tr>
+                <th>Part ID</th>
+                <th>Description</th>
+                <th>Requested</th>
+                <th>Unit</th>
+                <th>Approved quantity</th>
+                <th>Approved amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {record.lines.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>None</td>
+                </tr>
+              ) : (
+                record.lines.map((line) => (
+                  <tr key={`${line.partId}-${line.description}`}>
+                    <td>{line.partId ? <Link to={`/parts/${line.partId}`}>{line.partId}</Link> : "—"}</td>
+                    <td>{line.description || "—"}</td>
+                    <td>{line.quantity}</td>
+                    <td>{line.unit || "—"}</td>
+                    <td>{line.approvedQuantity ?? "—"}</td>
+                    <td>{line.approvedAmount == null ? "—" : `TWD ${line.approvedAmount.toLocaleString("en-US")}`}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <h2 className="section-title">{record.type === "claim" ? "Credit" : "Replacement"}</h2>
+        <dl className="stage-list">
+          {(record.type === "claim"
+            ? [
+                ["Requested", stageValue(record, "requested")],
+                ["Approved", stageValue(record, "approved")],
+                ["Posted", stageValue(record, "posted")],
+              ]
+            : [
+                ["Requested", stageValue(record, "requested")],
+                ["Approved", stageValue(record, "approved")],
+                ["Shipped", stageValue(record, "shipped")],
+                ["Delivered", stageValue(record, "delivered")],
+                ["Returned", stageValue(record, "returned")],
+              ]
+          ).map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <h2 className="section-title">Attachments</h2>
+        {record.attachments.length === 0 ? (
+          <p className="record-empty">None</p>
+        ) : (
+          <ul className="file-cards">
+            {record.attachments.map((file) => (
+              <li key={`${file.at}-${file.name}`} className="file-card">
+                <span className="file-card-icon" aria-hidden="true">
+                  <FileText size={18} />
+                </span>
+                <span className="file-card-copy">
+                  <strong>{file.name}</strong>
+                  <span>
+                    {file.addedBy} · <time dateTime={file.at}>{formatDateTime(file.at)}</time>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h2 className="section-title">Messages</h2>
+        <section className="record-card message-card" aria-label="Messages">
+          {seesInternalNotes(role) ? (
+            <Tabs
+              label="Messages"
+              value={noteTab}
+              onChange={setNoteTab}
+              items={[
+                { id: "internal", label: "Internal notes" },
+                { id: "external", label: "Messages visible to the applicant" },
+              ]}
+            />
+          ) : null}
+          <div role="tabpanel">
+            <MessageList notes={seesInternalNotes(role) && noteTab === "internal" ? record.internalNotes : record.applicantMessages} />
+          </div>
+        </section>
         <Tabs label="Ticket sections" items={tabs} value={tabs.some((item) => item.id === tab) ? tab : tabs[0].id} onChange={setTab} />
         <section className="record-card">
           {tab === "replacement" ? (

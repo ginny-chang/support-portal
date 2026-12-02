@@ -14,12 +14,14 @@ import type { BomStatus } from "../data/bom";
 import { documents } from "../data/documents";
 import { firmwareVersions } from "../data/firmware";
 import { formatDate } from "../data/format";
-import { statusLabel, statusTone, workOrderStatusLabel } from "../data/labels";
+import { statusLabel, statusTone } from "../data/labels";
 import { filterBoms, parseQuery } from "../data/query";
 import { useParts } from "../data/partCatalog";
 import { useSession } from "../data/session";
+import { answerTicket, interpretTicket, ticketGuides } from "../data/ticketAi";
 import { useTickets } from "../data/ticketCatalog";
 import { Sidebar } from "./Sidebar";
+import { TicketAnswer } from "./TicketAnswer";
 
 const TopbarSlotContext = createContext<HTMLDivElement | null>(null);
 
@@ -61,10 +63,27 @@ function BomGuide({ path, onAsk }: { path: string; onAsk: (prompt: string) => vo
   );
 }
 
+function TicketGuide({ role, detailId, onAsk }: { role: Parameters<typeof ticketGuides>[0]; detailId?: string; onAsk: (prompt: string) => void }) {
+  return (
+    <div className="ai-guides">
+      {ticketGuides(role, detailId).map((item) => (
+        <Button key={item.id} variant="secondary" onClick={() => onAsk(item.id)}>
+          {item.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function AiAnswer({ prompt, role }: { prompt: string; role: string | null }) {
+  const { user, role: currentRole } = useSession();
   const { records: tickets } = useTickets();
   const { records: boms } = useBomCatalog();
   const { records: parts } = useParts();
+  if (prompt.startsWith("ticket:") || tickets.some((item) => item.id === prompt)) {
+    const ticketPrompt = prompt.startsWith("ticket:") ? prompt : `ticket:gap:${prompt}`;
+    return <TicketAnswer result={answerTicket(tickets, user, currentRole, ticketPrompt)} />;
+  }
   if (prompt.startsWith("status:") || prompt.startsWith("product:") || prompt.startsWith("effective:") || prompt.startsWith("part:")) {
     const [kind, value] = [prompt.slice(0, prompt.indexOf(":")), prompt.slice(prompt.indexOf(":") + 1)];
     const matched = boms.filter((record) => {
@@ -89,21 +108,10 @@ function AiAnswer({ prompt, role }: { prompt: string; role: string | null }) {
       </div>
     );
   }
-  const ticket = tickets.find((item) => item.id === prompt);
   const bom = boms.find((item) => item.id === prompt);
   const part = parts.find((item) => item.partId === prompt);
   const document = documents.find((item) => item.id === prompt);
   const firmware = firmwareVersions.find((item) => item.id === prompt);
-  if (ticket) {
-    return (
-      <p>
-        {ticket.type === "claim" ? "Quality Claim" : "Spare part swap"} {ticket.id} is {workOrderStatusLabel(ticket.status)}
-        {ticket.bomId ? `, Service BOM ${ticket.bomId} ${ticket.bomRevision}` : ""}.{" "}
-        <Link to={`/tickets/${ticket.id}`}>{ticket.id}</Link>
-        {role ? ` Read-only for ${role}.` : ""}
-      </p>
-    );
-  }
   if (bom) {
     return (
       <p>
@@ -276,7 +284,7 @@ export function AppShell() {
 
   useEffect(() => {
     setTurns([]);
-  }, [path]);
+  }, [path, user?.id, role]);
 
   function ask(prompt: string, question = prompt) {
     setTurns((current) => [...current, { id: Date.now() + current.length, question, prompt }]);
@@ -286,6 +294,9 @@ export function AppShell() {
   function interpret(text: string): string {
     const q = text.trim();
     const lower = q.toLowerCase();
+    const detailId = ticketDetail ? path.split("/")[2] : undefined;
+    const ticketQuestion = onTickets || ticketDetail || /(wo|qc)-sb-\d+|工單|折讓|換件|案件|忽略規則/i.test(q);
+    if (ticketQuestion) return interpretTicket(q, detailId);
     const bomId = q.match(/bom-sb-\d+/i)?.[0]?.toUpperCase();
     if (bomId && records.some((item) => item.id === bomId)) return bomId;
     const partId = q.match(/sp-[a-z0-9-]+/i)?.[0]?.toUpperCase();
@@ -301,8 +312,6 @@ export function AppShell() {
     if (product?.product) return `product:${product.product}`;
     const assembly = records.find((item) => item.assembly && lower.includes(item.assembly.toLowerCase()));
     if (assembly?.assembly) return `product:${assembly.assembly}`;
-    const ticket = tickets.find((item) => lower.includes(item.id.toLowerCase()));
-    if (ticket) return ticket.id;
     const part = parts.find((item) => lower.includes(item.partId.toLowerCase()));
     if (part) return part.partId;
     return `q:${q}`;
@@ -326,7 +335,7 @@ export function AppShell() {
   }, [creatingBom]);
 
   return (
-    <AiProvider ask={(prompt) => ask(prompt)}>
+    <AiProvider ask={(prompt: string, question?: string) => ask(prompt, question ?? prompt)}>
       <div className="app-frame">
         <TopbarSlotContext.Provider value={topbarSlot}>
           <div className={showAi && aiOpen ? "shell is-ai-open" : "shell"}>
@@ -373,6 +382,9 @@ export function AppShell() {
                         </div>
                       ))}
                       {onBom ? <BomGuide path={path} onAsk={(id) => ask(id, bomGuides(path).find((item) => item.id === id)?.label ?? id)} /> : null}
+                      {onTickets || ticketDetail ? (
+                        <TicketGuide role={role} detailId={ticketDetail ? path.split("/")[2] : undefined} onAsk={(id) => ask(`ticket:${id}`, ticketGuides(role, ticketDetail ? path.split("/")[2] : undefined).find((item) => item.id === id)?.label ?? id)} />
+                      ) : null}
                     </div>
                     <form className="ai-compose" onSubmit={send}>
                       <input className="control" aria-label="Message" value={message} onChange={(event) => setMessage(event.target.value)} />
