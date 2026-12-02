@@ -12,6 +12,7 @@ import { filterBoms, parseQuery, sortBoms, toSearchParams } from "../data/query"
 import type { BomQuery } from "../data/query";
 import { TopbarSlot } from "../components/AppShell";
 import { Button } from "../components/Button";
+import { EffectiveRange } from "../components/EffectiveRange";
 import type { Column } from "../components/DataTable";
 import { DataTable } from "../components/DataTable";
 import { SearchField } from "../components/Fields";
@@ -182,6 +183,13 @@ export function BomListPage() {
   return (
     <div className="page">
       <TopbarSlot>
+        {canAccess(role, "bomWrite", user) ? (
+          <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/bom/new")}>
+            Create BOM
+          </Button>
+        ) : null}
+      </TopbarSlot>
+      <div className="bom-toolbar">
         <SearchField
           label="product, model, assembly, or part number."
           value={draft}
@@ -190,21 +198,7 @@ export function BomListPage() {
             update({ q: value });
           }}
         />
-        {canAccess(role, "bomWrite", user) ? (
-          <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/bom/new")}>
-            Create BOM
-          </Button>
-        ) : null}
-      </TopbarSlot>
-      <div className="date-filter">
-        <label className="field">
-          <span className="field-label">Effective Date</span>
-          <input className="control" type="date" value={query.effectiveFrom} onChange={(event) => update({ effectiveFrom: event.target.value })} />
-        </label>
-        <label className="field">
-          <span className="field-label">To</span>
-          <input className="control" type="date" value={query.effectiveTo} onChange={(event) => update({ effectiveTo: event.target.value })} />
-        </label>
+        <EffectiveRange from={query.effectiveFrom} to={query.effectiveTo} onChange={(effectiveFrom, effectiveTo) => update({ effectiveFrom, effectiveTo })} />
       </div>
       <DataTable
         caption="Service BOM"

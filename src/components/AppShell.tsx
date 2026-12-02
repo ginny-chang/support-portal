@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AiProvider } from "./AskThis";
@@ -136,6 +136,29 @@ function AiAnswer({ prompt, role }: { prompt: string; role: string | null }) {
       </p>
     );
   }
+  if (prompt.startsWith("q:")) {
+    const needle = prompt.slice(2).trim().toLowerCase();
+    const matched = boms.filter((record) =>
+      [record.id, record.product, record.assembly, record.revision, record.owner, ...record.lines.flatMap((line) => [line.partId, line.description])]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle),
+    );
+    return (
+      <div>
+        <p>{matched.length} 筆</p>
+        <ul className="linked-list">
+          {matched.map((record) => (
+            <li key={record.id}>
+              <Link to={`/bom/${record.id}`}>{record.id}</Link>
+              <span>{record.revision}</span>
+              <StatusTag tone={statusTone(record.status)}>{statusLabel(record.status)}</StatusTag>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return <p>{prompt ? `${prompt} is outside this role.` : "AI assistant"}</p>;
 }
 
@@ -148,7 +171,8 @@ export function AppShell() {
   const { records: parts } = useParts();
   const [topbarSlot, setTopbarSlot] = useState<HTMLDivElement | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState("");
+  const [message, setMessage] = useState("");
+  const [turns, setTurns] = useState<{ id: number; question: string; prompt: string }[]>([]);
   const path = location.pathname;
   const onBom = path === "/bom" || path.startsWith("/bom/");
   const creatingBom = path === "/bom/new";
@@ -250,8 +274,46 @@ export function AppShell() {
   }, [title]);
 
   useEffect(() => {
-    setAiPrompt("");
+    setTurns([]);
   }, [path]);
+
+  function ask(prompt: string, question = prompt) {
+    setTurns((current) => [...current, { id: Date.now() + current.length, question, prompt }]);
+    setAiOpen(true);
+  }
+
+  function interpret(text: string): string {
+    const q = text.trim();
+    const lower = q.toLowerCase();
+    const bomId = q.match(/bom-sb-\d+/i)?.[0]?.toUpperCase();
+    if (bomId && records.some((item) => item.id === bomId)) return bomId;
+    const partId = q.match(/sp-[a-z0-9-]+/i)?.[0]?.toUpperCase();
+    if (partId) return `part:${partId}`;
+    if (/in review|審查/.test(lower)) return "status:in_review";
+    if (/released|已發行/.test(lower)) return "status:released";
+    if (/\bdraft\b|草稿/.test(lower)) return "status:draft";
+    if (/superseded|已取代/.test(lower)) return "status:superseded";
+    if (/obsolete|停用/.test(lower)) return "status:obsolete";
+    const year = q.match(/20\d{2}/)?.[0];
+    if (year && (/生效|effective/.test(lower) || q === year)) return `effective:${year}`;
+    const product = records.find((item) => item.product && lower.includes(item.product.toLowerCase()));
+    if (product?.product) return `product:${product.product}`;
+    const assembly = records.find((item) => item.assembly && lower.includes(item.assembly.toLowerCase()));
+    if (assembly?.assembly) return `product:${assembly.assembly}`;
+    const ticket = tickets.find((item) => lower.includes(item.id.toLowerCase()));
+    if (ticket) return ticket.id;
+    const part = parts.find((item) => lower.includes(item.partId.toLowerCase()));
+    if (part) return part.partId;
+    return `q:${q}`;
+  }
+
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = message.trim();
+    if (!text) return;
+    ask(interpret(text), text);
+    setMessage("");
+  }
 
   useEffect(() => {
     if (!role || !user || !moduleId) return;
@@ -259,10 +321,10 @@ export function AppShell() {
   }, [moduleId, navigate, role, user]);
 
   return (
-    <AiProvider ask={(prompt) => { setAiPrompt(prompt); setAiOpen(true); }}>
+    <AiProvider ask={(prompt) => ask(prompt)}>
       <div className="app-frame">
         <TopbarSlotContext.Provider value={topbarSlot}>
-          <div className="shell">
+          <div className={aiOpen ? "shell is-ai-open" : "shell"}>
             <Sidebar />
             <div className="main">
               <header className="topbar">
@@ -282,28 +344,42 @@ export function AppShell() {
                   <AiBotButton onClick={() => setAiOpen(true)} />
                 </div>
               </header>
-              <div className="content">
-                <Outlet />
+              <div className="workspace">
+                <div className="content">
+                  <Outlet />
+                </div>
+                {aiOpen ? (
+                  <aside className="ai-panel" aria-label="AI assistant">
+                    <div className="audit-dialog-head">
+                      <h2>AI assistant</h2>
+                      <button type="button" className="icon-btn" aria-label="Close" onClick={() => setAiOpen(false)}>
+                        ×
+                      </button>
+                    </div>
+                    <div className="ai-thread">
+                      <div className="ai-greet">
+                        <AiBot />
+                        <p>Hello{user?.name ? `, ${user.name}` : ""}.</p>
+                      </div>
+                      {turns.map((turn) => (
+                        <div key={turn.id} className="ai-turn">
+                          <p className="ai-question">{turn.question}</p>
+                          <AiAnswer prompt={turn.prompt} role={role} />
+                        </div>
+                      ))}
+                      {onBom ? <BomGuide path={path} onAsk={(id) => ask(id, bomGuides(path).find((item) => item.id === id)?.label ?? id)} /> : null}
+                    </div>
+                    <form className="ai-compose" onSubmit={send}>
+                      <input className="control" aria-label="Message" value={message} onChange={(event) => setMessage(event.target.value)} />
+                      <Button type="submit" disabled={!message.trim()}>
+                        Send
+                      </Button>
+                    </form>
+                  </aside>
+                ) : null}
               </div>
             </div>
           </div>
-          {aiOpen ? (
-            <aside className="ai-panel" aria-label="AI assistant">
-              <div className="audit-dialog-head">
-                <h2>AI assistant</h2>
-                <button type="button" className="icon-btn" aria-label="Close" onClick={() => setAiOpen(false)}>
-                  ×
-                </button>
-              </div>
-              <div className="ai-greet">
-                <AiBot />
-                <p>Hello{user?.name ? `, ${user.name}` : ""}.</p>
-              </div>
-              {onBom && !aiPrompt ? <BomGuide path={path} onAsk={setAiPrompt} /> : null}
-              {aiPrompt ? <AiAnswer prompt={aiPrompt} role={role} /> : null}
-              {onBom && aiPrompt ? <BomGuide path={path} onAsk={setAiPrompt} /> : null}
-            </aside>
-          ) : null}
         </TopbarSlotContext.Provider>
       </div>
     </AiProvider>
