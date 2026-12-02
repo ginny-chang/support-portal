@@ -5,12 +5,16 @@ import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AiProvider } from "./AskThis";
 import { AiBot, AiBotButton } from "./AiBotButton";
+import { Button } from "./Button";
+import { StatusTag } from "./StatusTag";
 import { useBomCatalog } from "../data/bomCatalog";
 import { can, canAccess, homeFor } from "../data/access";
 import type { ModuleId } from "../data/access";
+import type { BomStatus } from "../data/bom";
 import { documents } from "../data/documents";
 import { firmwareVersions } from "../data/firmware";
-import { workOrderStatusLabel } from "../data/labels";
+import { formatDate } from "../data/format";
+import { statusLabel, statusTone, workOrderStatusLabel } from "../data/labels";
 import { filterBoms, parseQuery } from "../data/query";
 import { useParts } from "../data/partCatalog";
 import { useSession } from "../data/session";
@@ -30,10 +34,61 @@ function listFrom(state: unknown): string {
   return "";
 }
 
+const BOM_GUIDES = [
+  { id: "status:released", label: "哪些是 Released？" },
+  { id: "status:in_review", label: "哪些在 In review？" },
+  { id: "status:draft", label: "哪些還是 Draft？" },
+  { id: "product:TCR Advanced SL", label: "查 TCR Advanced SL" },
+  { id: "effective:2026", label: "2026 生效的" },
+  { id: "part:SP-FR-4418", label: "零件 SP-FR-4418 用在哪裡？" },
+];
+
+function bomGuides(path: string) {
+  const detail = path.match(/^\/bom\/(?!new$)([^/]+)$/);
+  if (!detail || path.endsWith("/edit")) return BOM_GUIDES;
+  return [{ id: detail[1], label: "這張 Service BOM" }, ...BOM_GUIDES];
+}
+
+function BomGuide({ path, onAsk }: { path: string; onAsk: (prompt: string) => void }) {
+  return (
+    <div className="ai-guides">
+      {bomGuides(path).map((item) => (
+        <Button key={item.id} variant="secondary" onClick={() => onAsk(item.id)}>
+          {item.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function AiAnswer({ prompt, role }: { prompt: string; role: string | null }) {
   const { records: tickets } = useTickets();
   const { records: boms } = useBomCatalog();
   const { records: parts } = useParts();
+  if (prompt.startsWith("status:") || prompt.startsWith("product:") || prompt.startsWith("effective:") || prompt.startsWith("part:")) {
+    const [kind, value] = [prompt.slice(0, prompt.indexOf(":")), prompt.slice(prompt.indexOf(":") + 1)];
+    const matched = boms.filter((record) => {
+      if (kind === "status") return record.status === (value as BomStatus);
+      if (kind === "product") return record.product === value || record.assembly === value;
+      if (kind === "effective") return record.effectiveDate?.startsWith(value) ?? false;
+      return record.lines.some((line) => line.partId === value);
+    });
+    return (
+      <div>
+        <p>{matched.length} 筆</p>
+        <ul className="linked-list">
+          {matched.map((record) => (
+            <li key={record.id}>
+              <Link to={`/bom/${record.id}`}>{record.id}</Link>
+              <span>{record.revision}</span>
+              <StatusTag tone={statusTone(record.status)}>{statusLabel(record.status)}</StatusTag>
+              <span>{record.effectiveDate ? formatDate(record.effectiveDate) : "—"}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   const ticket = tickets.find((item) => item.id === prompt);
   const bom = boms.find((item) => item.id === prompt);
   const part = parts.find((item) => item.partId === prompt);
@@ -52,8 +107,8 @@ function AiAnswer({ prompt, role }: { prompt: string; role: string | null }) {
   if (bom) {
     return (
       <p>
-        Service BOM {bom.id} revision {bom.revision}. <Link to={`/bom/${bom.id}`}>{bom.id}</Link>
-        {role ? ` Read-only for ${role}.` : ""}
+        {bom.product || bom.assembly}，{bom.id} revision {bom.revision}，{statusLabel(bom.status)}
+        {bom.effectiveDate ? `，生效 ${formatDate(bom.effectiveDate)}` : ""}。<Link to={`/bom/${bom.id}`}>{bom.id}</Link>
       </p>
     );
   }
@@ -95,6 +150,7 @@ export function AppShell() {
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
   const path = location.pathname;
+  const onBom = path === "/bom" || path.startsWith("/bom/");
   const creatingBom = path === "/bom/new";
   const editMatch = path.match(/^\/bom\/([^/]+)\/edit$/);
   const bomDetail = path.startsWith("/bom/") && !creatingBom && !editMatch;
@@ -194,6 +250,10 @@ export function AppShell() {
   }, [title]);
 
   useEffect(() => {
+    setAiPrompt("");
+  }, [path]);
+
+  useEffect(() => {
     if (!role || !user || !moduleId) return;
     if (!canAccess(role, moduleId, user)) navigate(homeFor(role, user), { replace: true });
   }, [moduleId, navigate, role, user]);
@@ -235,14 +295,13 @@ export function AppShell() {
                   ×
                 </button>
               </div>
-              {aiPrompt ? (
-                <AiAnswer prompt={aiPrompt} role={role} />
-              ) : (
-                <div className="ai-greet">
-                  <AiBot />
-                  <p>Hello{user?.name ? `, ${user.name}` : ""}.</p>
-                </div>
-              )}
+              <div className="ai-greet">
+                <AiBot />
+                <p>Hello{user?.name ? `, ${user.name}` : ""}.</p>
+              </div>
+              {onBom && !aiPrompt ? <BomGuide path={path} onAsk={setAiPrompt} /> : null}
+              {aiPrompt ? <AiAnswer prompt={aiPrompt} role={role} /> : null}
+              {onBom && aiPrompt ? <BomGuide path={path} onAsk={setAiPrompt} /> : null}
             </aside>
           ) : null}
         </TopbarSlotContext.Provider>
