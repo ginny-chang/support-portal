@@ -109,21 +109,31 @@ interface SampleRow {
   id: string;
   name: string;
   revision: string;
+  status: "draft" | "review" | "released";
+  owner: string;
+  updated: string;
 }
 
 const sampleRows: SampleRow[] = [
-  { id: "BOM-SB-26014", name: "TCR Advanced SL", revision: "C" },
-  { id: "BOM-SB-26022", name: "Defy Advanced Pro", revision: "B" },
-  { id: "BOM-SB-26040", name: "Revolt Advanced", revision: "A" },
+  { id: "BOM-SB-26014", name: "TCR Advanced SL", revision: "C", status: "released", owner: "Roger Lo", updated: "2026/11/12" },
+  { id: "BOM-SB-26022", name: "Defy Advanced Pro", revision: "B", status: "released", owner: "Mars Lin", updated: "2026/10/02" },
+  { id: "BOM-SB-26040", name: "Revolt Advanced", revision: "A", status: "draft", owner: "Roger Lo", updated: "2026/11/20" },
 ];
 
 const sampleColumns: Column<SampleRow>[] = [
-  { id: "id", header: "BOM ID", sortable: true, render: (row) => row.id },
+  { id: "id", header: "BOM ID", width: "180px", sortable: true, render: (row) => row.id },
   { id: "name", header: "Product or assembly", sortable: true, render: (row) => row.name },
-  { id: "revision", header: "Revision", sortable: true, render: (row) => row.revision },
+  { id: "revision", header: "Revision", width: "120px", sortable: true, render: (row) => row.revision },
+  { id: "status", header: "Status", width: "130px", render: (row) => <StatusTag tone={row.status}>{row.status === "review" ? "In Review" : row.status[0].toUpperCase() + row.status.slice(1)}</StatusTag> },
+  { id: "owner", header: "Owner", width: "140px", render: (row) => row.owner },
+  { id: "updated", header: "Last Update", width: "140px", render: (row) => row.updated },
 ];
 
-export const Table: StoryObj = { render: () => <TableDemo /> };
+export const Table: StoryObj = {
+  name: "Service BOM table",
+  parameters: { layout: "fullscreen" },
+  render: () => <div style={{ padding: 24 }}><TableDemo /></div>,
+};
 export const TableEmpty: StoryObj = {
   render: () => (
     <DataTable caption="Service BOM" columns={sampleColumns} rows={[]} rowKey={(row) => row.id} empty="No matching Service BOM" />

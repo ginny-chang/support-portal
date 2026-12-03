@@ -40,6 +40,11 @@ jobs:
           cp dist/index.html dist/404.html
         env:
           GITHUB_PAGES: "true"
+      - name: Build Storybook
+        working-directory: site-main
+        run: npm run build-storybook
+        env:
+          STORYBOOK_BASE: "/support-portal/storybook/"
       - name: Build preview
         working-directory: site-preview
         run: |
@@ -50,9 +55,10 @@ jobs:
           PAGES_BASE: "/support-portal/preview/"
       - name: Assemble site
         run: |
-          mkdir -p site/preview
+          mkdir -p site/preview site/storybook
           cp -a site-main/dist/. site/
           cp -a site-preview/dist/. site/preview/
+          cp -a site-main/storybook-static/. site/storybook/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

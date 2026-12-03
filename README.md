@@ -22,6 +22,8 @@ npm run build-storybook
 
 Storybook includes color, type, spacing, radius, and the button, input, tab, status tag, table, and filter components.
 
+Published Storybook: <https://ginny-chang.github.io/support-portal/storybook/>
+
 ## Logo
 
 The sidebar wordmark paths come from the header SVG on <https://www.giant-bicycles.com/tw> (`main-navigation-logo`, retrieved 2026-11-25). The path data is unchanged and the fill is black. The favicon is the official file <https://static.giant-bicycles.com/Icons/Giant/v8/favicon.svg>. `src/assets/giant-logo-blue.jpg` is the logo file from the site schema, <https://static.giant-bicycles.com/Images/Giant/Giant-Logo-Blue.jpg>. The UI uses the vector wordmark. Primary `#06038D` is the fill from that favicon.
