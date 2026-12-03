@@ -22,7 +22,7 @@ export function DocListPage() {
 
   return (
     <div className="page">
-      <TopbarSlot>
+      <div className="list-toolbar">
         <SearchField
           label="product, title, or type."
           value={query}
@@ -33,7 +33,7 @@ export function DocListPage() {
             setParams(next, { replace: true });
           }}
         />
-      </TopbarSlot>
+      </div>
       <ul className="record-list">
         {rows.map((record) => (
           <li key={record.id}>

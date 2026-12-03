@@ -116,25 +116,14 @@ export function TicketListPage() {
   return (
     <div className="page">
       <TopbarSlot>
-        <SearchField label="product, dealer, or ticket." value={query} onValueChange={(value) => update({ q: value })} />
-        <label className="field status-filter">
-          <span className="field-label">Status</span>
-          <select className="control" value={status} onChange={(event) => update({ status: event.target.value as WorkOrderStatus | "" })}>
-            <option value="">All</option>
-            {STATUSES.map((item) => (
-              <option key={item} value={item}>
-                {workOrderStatusLabel(item)}
-              </option>
-            ))}
-          </select>
-        </label>
         {canCreateClaim || canCreateSwap ? (
           <Button variant="primary" icon={<Plus size={16} />} onClick={() => setChooser(canCreateClaim && canCreateSwap ? "ask" : canCreateClaim ? "claim" : "swap")}>
             Create Ticket
           </Button>
         ) : null}
       </TopbarSlot>
-      <div className="ticket-tools">
+      <div className="list-toolbar">
+        <SearchField label="product, dealer, or ticket." value={query} onValueChange={(value) => update({ q: value })} />
         <div className="type-segment" role="tablist" aria-label="Type">
           {claimOk && swapOk ? (
             <button type="button" className={type === "" ? "is-selected" : undefined} aria-selected={type === ""} onClick={() => update({ type: "" })}>
@@ -152,6 +141,17 @@ export function TicketListPage() {
             </button>
           ) : null}
         </div>
+        <label className="field status-filter">
+          <span className="sr-only">Status</span>
+          <select className="control" aria-label="Status" value={status} onChange={(event) => update({ status: event.target.value as WorkOrderStatus | "" })}>
+            <option value="">All</option>
+            {STATUSES.map((item) => (
+              <option key={item} value={item}>
+                {workOrderStatusLabel(item)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <DataTable
         caption="Service Tickets"

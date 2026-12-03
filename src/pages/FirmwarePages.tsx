@@ -22,7 +22,7 @@ export function FirmwareListPage() {
   }, [query, role, user]);
   return (
     <div className="page">
-      <TopbarSlot>
+      <div className="list-toolbar">
         <SearchField
           label="product, hardware, or version."
           value={query}
@@ -33,7 +33,7 @@ export function FirmwareListPage() {
             setParams(next, { replace: true });
           }}
         />
-      </TopbarSlot>
+      </div>
       <ul className="record-list">
         {rows.map((record) => (
           <li key={record.id}>
