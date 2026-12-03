@@ -24,7 +24,7 @@ export function FirmwareListPage() {
     <div className="page">
       <div className="list-toolbar">
         <SearchField
-          label="product, hardware, or version."
+          label="product, hardware, or version"
           value={query}
           onValueChange={(value) => {
             const next = new URLSearchParams(params);

@@ -88,7 +88,7 @@ export function WorkOrderListPage() {
   return (
     <div className="page">
       <TopbarSlot>
-        <SearchField label="product, assembly, dealer, or part number." value={query} onValueChange={setQuery} />
+        <SearchField label="product, assembly, dealer, or part number" value={query} onValueChange={setQuery} />
         <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/work-orders/new")}>
           Create Service Work Order
         </Button>

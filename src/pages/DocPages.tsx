@@ -24,7 +24,7 @@ export function DocListPage() {
     <div className="page">
       <div className="list-toolbar">
         <SearchField
-          label="product, title, or type."
+          label="product, title, or type"
           value={query}
           onValueChange={(value) => {
             const next = new URLSearchParams(params);

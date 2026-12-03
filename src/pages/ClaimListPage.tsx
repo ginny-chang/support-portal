@@ -80,7 +80,7 @@ export function ClaimListPage() {
   return (
     <div className="page">
       <TopbarSlot>
-        <SearchField label="product, assembly, dealer, or claim." value={query} onValueChange={setQuery} />
+        <SearchField label="product, assembly, dealer, or claim" value={query} onValueChange={setQuery} />
         <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate("/claims/new")}>
           Create Quality Claim
         </Button>

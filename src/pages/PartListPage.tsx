@@ -204,7 +204,7 @@ export function PartListPage() {
       </section>
       <section className="dash-query" aria-label="Spare part lookup">
         <div className="dash-query-bar">
-          <SearchField label="part number, description, or location." value={query} onValueChange={setQuery} />
+          <SearchField label="part number, description, or location" value={query} onValueChange={setQuery} />
           <span>
             {rows.length} of {records.length}
           </span>

@@ -544,14 +544,14 @@
 .list-toolbar .search,
 .bom-toolbar .search,
 .dash-query-bar .search {
-  width: auto;
+  flex: none;
+  width: 360px;
 }
 
 .list-toolbar .search input,
 .bom-toolbar .search input,
 .dash-query-bar .search input {
-  field-sizing: content;
-  min-width: 12ch;
+  width: 100%;
 }
 
 .dash-query-bar > span {

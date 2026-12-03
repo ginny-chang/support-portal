@@ -190,7 +190,7 @@ export function BomListPage() {
       </TopbarSlot>
       <div className="bom-toolbar">
         <SearchField
-          label="product, model, assembly, or part number."
+          label="product, model, assembly, or part number"
           value={draft}
           onValueChange={(value) => {
             setDraft(value);

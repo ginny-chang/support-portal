@@ -84,7 +84,7 @@ export function UserListPage() {
   return (
     <div className="page">
       <div className="list-toolbar">
-        <SearchField label="name, title, or department." value={query} onValueChange={(value) => update({ q: value })} />
+        <SearchField label="name, title, or department" value={query} onValueChange={(value) => update({ q: value })} />
         <label className="field status-filter">
           <span className="sr-only">Role</span>
           <SelectMenu
